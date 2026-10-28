@@ -404,6 +404,23 @@ Portado del mismo cambio en Super Cocina (allí en `live-search.js`). En `/order
 
 ---
 
+### Rentas de juegos de mesa (2026-10-28)
+
+La cafetería renta juegos de mesa ($5 por renta, cobro **aparte de los pedidos y siempre en efectivo**).
+- **Modelo** `orders.GameRental` (migración `orders.0014_game_rentals`): una fila por renta con `operating_date`, `unit_price` (precio vigente al registrarla; cambiar el precio no altera las anteriores), `created_by`, `created_at`. **Precio** en `menu.BusinessSettings.game_rental_price` (migración `menu.0011_game_rentals`, $5.00 por defecto).
+- **Servicios** (`orders/services.py`): `game_rental_summary(date)` → `{count, total}`; `add_game_rental(user=)`; `remove_game_rental()` quita la renta más reciente de hoy (error si no hay).
+- **Nuevo pedido** (`/orders/new/`, sólo personal, nunca en el pedido público): contador `orders/_game_rental_counter.html` en `.order-heading` — "🎲 Rentas de juego · Hoy: $X  [−] N [+]". Los botones llaman `POST /orders/game-rentals/<add|remove>/` (`orders:game_rental_change`, `orders.add_order`, JSON `{ok, count, total}`) con `static/js/game-rental.js` (ES5 + `XMLHttpRequest` para iOS 9; copia en `static/js/legacy/` con `npx babel`; `?v=1`). No toca el pedido en captura. Cualquier usuario corrige el conteo con − / + (decisión del dueño: no hay página aparte porque los empleados no entran a Menú).
+- **Menú › Rentas de juegos** (`?tab=rentals`, sólo administrador): el mismo contador, **precio** (`GameRentalPriceForm`, `POST menu:game_rental_price_update`, `@administrator_required`) e historial de los últimos 30 días (día, rentas, total).
+- **Corte** (`reconciliation_report`): las rentas suman a Ventas del día y al **efectivo esperado** (`fondo + ventas + rentas + propinas − gastos`), con la línea "Rentas de juegos $X" en Efectivo. **Reporte de ventas**: tarjeta "Rentas de juegos" con total y cantidad del periodo.
+- Estilos en `static/css/workflow-2026.css` (v68; sin `gap` en flex por iOS 9). `.order-heading` ahora puede pasar a dos líneas y el `h1` no se parte.
+- Pruebas `orders/tests_game_rentals.py` (suma/resta, sin botón en pedido público, precio sólo admin y precio guardado por renta, efectivo del corte). Suite 48 OK. Nota: si `manage.py test` pregunta por `test_suerte_cafe_db`, usar `--noinput`.
+
+### Mesa A4 en el mapa (2026-10-28)
+
+Se agregó la mesa **A4** en `orders/templates/orders/_table_map.html` (mapa compartido por Nuevo pedido, detalle y edición). La primera fila pasó de 3 a **4 columnas** alineadas con las de abajo: `.table-A1` 15 %, `.table-A2` 38.333 %, `.table-A3` 61.666 %, `.table-A4` 85 % (`static/css/workflow-2026.css` v69). Las mesas no tienen lista fija en el servidor (`table_reference` es texto), así que no hubo migración.
+
+---
+
 ## 6. Comandos Importantes
 
 ### Desarrollo
@@ -483,5 +500,5 @@ Para continuar el desarrollo, cualquier IA debe:
 
 ---
 
-**Última actualización**: 22 de septiembre de 2026
+**Última actualización**: 28 de octubre de 2026
 **Versión**: 1.1 - Con funcionalidad de cocina con filtros de barras y encuadre de imagen de producto implementadas

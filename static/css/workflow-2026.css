@@ -448,9 +448,11 @@
 .cafe-table.is-selected { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent), 0 9px 20px var(--shadow); }
 .cafe-table-large { width: 82px; height: 64px; border-radius: 12px; }
 .cafe-table-round { width: 64px; height: 64px; border-radius: 50%; }
-.table-A1 { left: 25%; top: 20%; }
-.table-A2 { left: 50%; top: 20%; }
-.table-A3 { left: 75%; top: 20%; }
+/* Primera fila en 4 columnas, alineada con las de abajo (A4 agregada 2026-10-28). */
+.table-A1 { left: 15%; top: 20%; }
+.table-A2 { left: 38.333%; top: 20%; }
+.table-A3 { left: 61.666%; top: 20%; }
+.table-A4 { left: 85%; top: 20%; }
 .table-21 { left: 15%; top: 50%; }
 .table-22 { left: 38.333%; top: 50%; }
 .table-23 { left: 61.666%; top: 50%; }
@@ -1486,3 +1488,36 @@ body:has(dialog[open]) .lachi *, body:has(#calculator:not([hidden]):not(.is-hidd
     .cashier-table-map .cafe-table-large { width: 54px; height: 44px; border-radius: 10px; font-size: .78rem; }
     .cashier-table-map .cafe-table-round { width: 46px; height: 46px; }
 }
+
+/* Rentas de juegos de mesa (Nuevo pedido y Menú › Rentas de juegos). Sin `gap` en flex
+   (iOS 9): la separación va con márgenes. */
+.game-rental-counter { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .4rem .55rem; color: #2b2117; background: #fff7e8; border: 1px solid #e3c79a; border-radius: 14px; }
+.game-rental-text { display: block; margin-right: .6rem; }
+.game-rental-label { display: block; font-weight: 800; white-space: nowrap; }
+.game-rental-controls { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.game-rental-controls > * { margin: 0 .2rem; }
+.game-rental-button { width: 2.6rem; min-width: 2.6rem; height: 2.6rem; padding: 0; color: #fff; background: #7a4b24; border: 0; border-radius: 10px; font-size: 1.35rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.game-rental-button.is-add { background: #2f6b47; }
+.game-rental-button[disabled] { opacity: .4; cursor: default; }
+.game-rental-count { min-width: 2rem; font-size: 1.45rem; text-align: center; }
+.game-rental-total { display: block; color: #6b5640; font-weight: 700; white-space: nowrap; }
+.game-rental-counter.is-bumped .game-rental-count { -webkit-animation: game-rental-bump .3s ease; animation: game-rental-bump .3s ease; }
+@-webkit-keyframes game-rental-bump { 50% { -webkit-transform: scale(1.3); } }
+@keyframes game-rental-bump { 50% { transform: scale(1.3); } }
+/* Con el contador el encabezado de Nuevo pedido puede no caber en una línea: se acomoda en
+   dos y el título nunca se parte letra por letra. */
+.order-heading { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.order-heading h1 { white-space: nowrap; }
+.order-heading > .game-rental-counter { margin-left: auto; }
+.game-rental-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); grid-gap: 1rem; gap: 1rem; margin-top: 1rem; }
+.game-rental-panel { padding: 1rem; background: #fff; border: 1px solid #eadfcd; border-radius: 16px; }
+.game-rental-panel h2 { margin: 0 0 .35rem; }
+.game-rental-panel p { margin: 0 0 .75rem; color: #6b5640; }
+.game-rental-price-field { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; }
+.game-rental-price-field > * { margin: .2rem .35rem .2rem 0; }
+.game-rental-price-field label { width: 100%; font-weight: 700; }
+.game-rental-price-field input { max-width: 9rem; }
+.game-rental-history { width: 100%; border-collapse: collapse; }
+.game-rental-history th, .game-rental-history td { padding: .45rem .3rem; text-align: left; border-bottom: 1px solid #eee3d2; }
+.game-rental-history td + td, .game-rental-history th + th { text-align: right; }
+

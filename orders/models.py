@@ -84,6 +84,29 @@ class Expense(models.Model):
     def __str__(self):
         return f"{self.concept}: ${self.amount}"
 
+class GameRental(models.Model):
+    """Una renta de juego de mesa. Se cobra aparte de los pedidos y siempre en efectivo;
+    guarda el precio vigente al registrarla (cambiar el precio no altera las anteriores)."""
+
+    operating_date = models.DateField(default=timezone.localdate, db_index=True)
+    unit_price = models.DecimalField(
+        max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="game_rentals",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name = "Renta de juego"
+        verbose_name_plural = "Rentas de juegos"
+
+    def __str__(self):
+        return f"Renta de juego {self.operating_date:%d/%m/%Y} · ${self.unit_price}"
+
+
 class DailyOrderCounter(models.Model):
     operating_date = models.DateField(primary_key=True)
     last_number = models.PositiveIntegerField(default=0)

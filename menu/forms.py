@@ -15,6 +15,13 @@ class BusinessSettingsForm(forms.ModelForm):
         }
 
 
+class GameRentalPriceForm(forms.ModelForm):
+    class Meta:
+        model = BusinessSettings
+        fields = ("game_rental_price",)
+        labels = {"game_rental_price": "Precio por renta"}
+
+
 class PackagingTypeForm(forms.ModelForm):
     class Meta:
         model = PackagingType

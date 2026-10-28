@@ -153,6 +153,11 @@ class ProductOptionGroup(models.Model):
 class BusinessSettings(models.Model):
     singleton_key = models.BooleanField(default=True, unique=True, editable=False)
     automatic_packaging_fee = models.BooleanField(default=True)
+    # Renta de juegos de mesa (cobro aparte de los pedidos). Cada renta guarda su precio.
+    game_rental_price = models.DecimalField(
+        "precio de renta de juego", max_digits=8, decimal_places=2, default=Decimal("5.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
 
     class Meta:
         verbose_name = "Configuración del negocio"

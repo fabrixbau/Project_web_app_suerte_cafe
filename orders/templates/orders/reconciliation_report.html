@@ -5,7 +5,7 @@
 <div class="page-heading reconciliation-heading"><div><p class="eyebrow">Administración diaria</p><h1>Caja y conciliación</h1><p>Compara lo registrado por la app contra el dinero reportado al cierre.</p></div><form method="get"><label for="reconciliation-date">Día</label><input id="reconciliation-date" type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}"><button type="submit">Consultar</button></form></div>
 
 <section class="finance-summary-grid">
-    <article><span>Ventas del día</span><strong>${{ total_sales|floatformat:2 }}</strong><small>Sin incluir propinas</small></article>
+    <article><span>Ventas del día</span><strong>${{ total_sales|floatformat:2 }}</strong><small>Sin incluir propinas{% if game_rentals.count %} · incluye {{ game_rentals.count }} renta{{ game_rentals.count|pluralize }} de juego (${{ game_rentals.total|floatformat:2 }}){% endif %}</small></article>
     <article><span>Propinas</span><strong>${{ total_tips|floatformat:2 }}</strong><small>Todos los métodos</small></article>
     <article class="expense-total"><span>Gastos</span><strong>−${{ total_expenses|floatformat:2 }}</strong><small>Salidas registradas</small></article>
     <article class="profit-total"><span>Ganancia neta</span><strong>${{ net_profit|floatformat:2 }}</strong><small>Ventas menos gastos</small></article>
@@ -42,10 +42,10 @@
 
     <aside class="reconciliation-result">
         <header><p class="eyebrow">Resultado</p><h2>Conciliación</h2><span>{{ selected_date|date:"d/m/Y" }}</span></header>
-        <div class="reconciliation-method"><div><strong>Efectivo</strong><small>Ventas ${{ cash.sales|floatformat:2 }} · Propinas ${{ cash.tips|floatformat:2 }} · Gastos ${{ cash_expenses|floatformat:2 }}</small></div><p><span>Esperado</span><b>${{ expected.cash|floatformat:2 }}</b></p>{% if differences.cash != None %}<p class="difference {% if differences.cash < 0 %}is-negative{% elif differences.cash > 0 %}is-positive{% endif %}"><span>Diferencia</span><b>${{ differences.cash|floatformat:2 }}</b></p>{% else %}<p><span>Cierre</span><em>Pendiente</em></p>{% endif %}</div>
+        <div class="reconciliation-method"><div><strong>Efectivo</strong><small>Ventas ${{ cash.sales|floatformat:2 }}{% if game_rentals.count %} · Rentas de juegos ${{ game_rentals.total|floatformat:2 }}{% endif %} · Propinas ${{ cash.tips|floatformat:2 }} · Gastos ${{ cash_expenses|floatformat:2 }}</small></div><p><span>Esperado</span><b>${{ expected.cash|floatformat:2 }}</b></p>{% if differences.cash != None %}<p class="difference {% if differences.cash < 0 %}is-negative{% elif differences.cash > 0 %}is-positive{% endif %}"><span>Diferencia</span><b>${{ differences.cash|floatformat:2 }}</b></p>{% else %}<p><span>Cierre</span><em>Pendiente</em></p>{% endif %}</div>
         <div class="reconciliation-method"><div><strong>Terminal</strong><small>Ventas ${{ card.sales|floatformat:2 }} · Propinas ${{ card.tips|floatformat:2 }} · Gastos ${{ card_expenses|floatformat:2 }}</small></div><p><span>Esperado</span><b>${{ expected.card|floatformat:2 }}</b></p>{% if differences.card != None %}<p class="difference {% if differences.card < 0 %}is-negative{% elif differences.card > 0 %}is-positive{% endif %}"><span>Diferencia</span><b>${{ differences.card|floatformat:2 }}</b></p>{% else %}<p><span>Cierre</span><em>Pendiente</em></p>{% endif %}</div>
         <div class="reconciliation-method"><div><strong>Transferencia</strong><small>Ventas ${{ transfer.sales|floatformat:2 }} · Propinas ${{ transfer.tips|floatformat:2 }} · Gastos ${{ transfer_expenses|floatformat:2 }}</small></div><p><span>Esperado</span><b>${{ expected.transfer|floatformat:2 }}</b></p>{% if differences.transfer != None %}<p class="difference {% if differences.transfer < 0 %}is-negative{% elif differences.transfer > 0 %}is-positive{% endif %}"><span>Diferencia</span><b>${{ differences.transfer|floatformat:2 }}</b></p>{% else %}<p><span>Cierre</span><em>Pendiente</em></p>{% endif %}</div>
-        <small class="reconciliation-help">Efectivo esperado = fondo inicial + ventas + propinas − gastos en efectivo.</small>
+        <small class="reconciliation-help">Efectivo esperado = fondo inicial + ventas + rentas de juegos + propinas − gastos en efectivo.</small>
     </aside>
 </div>
 {% endblock %}

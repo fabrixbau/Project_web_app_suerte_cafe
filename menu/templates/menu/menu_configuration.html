@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static menu_extras %}
+{% load static menu_extras compat %}
 
 {% block title %}Menú | Suerte Café{% endblock %}
 
@@ -14,6 +14,7 @@
         <a href="{% url 'menu:configuration' %}?tab=products" class="{% if active_tab == 'products' %}is-selected{% endif %}">Productos</a>
         <a href="{% url 'menu:configuration' %}?tab=categories" class="{% if active_tab == 'categories' %}is-selected{% endif %}">Categorías</a>
         {% if perms.menu.change_product %}<a href="{% url 'menu:configuration' %}?tab=settings" class="{% if active_tab == 'settings' %}is-selected{% endif %}">Ajustes</a>{% endif %}
+        {% if is_administrator %}<a href="{% url 'menu:configuration' %}?tab=rentals" class="{% if active_tab == 'rentals' %}is-selected{% endif %}">Rentas de juegos</a>{% endif %}
         {% if perms.menu.add_product %}<a class="mobile-new-product-action" href="{% url 'menu:product_create' %}">+ Nuevo producto</a>{% endif %}
     </nav>
 </div>
@@ -133,6 +134,24 @@
             </tbody>
         </table>
     </div>
+{% elif active_tab == "rentals" %}
+    <section class="game-rental-page">
+        <div class="game-rental-panel">
+            <div><p class="eyebrow">Hoy</p><h2>Rentas de juegos</h2><p>Se cobran aparte de los pedidos y siempre en efectivo; suman al corte del día.</p></div>
+            {% include "orders/_game_rental_counter.html" %}
+        </div>
+        <form method="post" action="{% url 'menu:game_rental_price_update' %}" class="game-rental-panel game-rental-price-form">{% csrf_token %}
+            <div><h2>Precio por renta</h2><p>El cambio aplica a las rentas nuevas; las ya registradas conservan su precio.</p></div>
+            <div class="game-rental-price-field">{{ game_rental_price_form.game_rental_price.label_tag }}{{ game_rental_price_form.game_rental_price }}{{ game_rental_price_form.game_rental_price.errors }}<button type="submit">Guardar precio</button></div>
+        </form>
+        <div class="game-rental-panel">
+            <h2>Historial (últimos 30 días)</h2>
+            <table class="game-rental-history">
+                <thead><tr><th>Día</th><th>Rentas</th><th>Total</th></tr></thead>
+                <tbody>{% for day in game_rental_history %}<tr><td>{{ day.operating_date|date:"D d/m/Y" }}</td><td>{{ day.count }}</td><td>${{ day.total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3">Todavía no hay rentas registradas.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </section>
 {% elif active_tab == "categories" %}
     <section class="category-management-grid">
         {% for category in categories %}
@@ -171,4 +190,5 @@
 {% block extra_js %}
 <script src="{% static 'js/menu-product-search.js' %}?v=3"></script>
 <script src="{% static 'js/menu-availability-toggle.js' %}?v=1"></script>
+{% if active_tab == "rentals" %}<script src="{% compatible_js 'game-rental.js' %}?v=1"></script>{% endif %}
 {% endblock %}

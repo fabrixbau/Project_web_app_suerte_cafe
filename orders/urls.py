@@ -8,6 +8,7 @@ urlpatterns = [
     path("ordenar/", views.public_order, name="public_order"),
     path("ordenar/confirmado/<int:order_id>/", views.public_order_success, name="public_success"),
     path("new/", views.order_create, name="create"),
+    path("game-rentals/<str:action>/", views.game_rental_change, name="game_rental_change"),
     path(
         "delivery-customer/",
         views.delivery_customer_lookup,

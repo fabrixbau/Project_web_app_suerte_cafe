@@ -1,0 +1,9 @@
+{% load l10n %}{# Rentas de juegos de mesa del día: − / + al instante (no forma parte del pedido; se cobra aparte en efectivo). #}
+<div class="game-rental-counter" data-game-rental data-csrf="{{ csrf_token }}" data-add-url="{% url 'orders:game_rental_change' 'add' %}" data-remove-url="{% url 'orders:game_rental_change' 'remove' %}">
+    <span class="game-rental-text"><span class="game-rental-label"><span aria-hidden="true">🎲</span> Rentas de juego</span><small class="game-rental-total">Hoy: $<span data-game-rental-total>{{ game_rentals.total|unlocalize }}</span></small></span>
+    <span class="game-rental-controls">
+        <button type="button" class="game-rental-button" data-game-rental-action="remove" aria-label="Quitar una renta de juego"{% if not game_rentals.count %} disabled{% endif %}>−</button>
+        <strong class="game-rental-count" data-game-rental-count aria-live="polite">{{ game_rentals.count }}</strong>
+        <button type="button" class="game-rental-button is-add" data-game-rental-action="add" aria-label="Agregar una renta de juego">+</button>
+    </span>
+</div>

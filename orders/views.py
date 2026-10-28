@@ -34,8 +34,8 @@ from .forms import (
     CashierCheckoutForm,
     SalesReportFilterForm,
 )
-from .models import DailyReconciliation, DeliveryCustomer, Expense, Order, OrderItem, normalize_customer_name
-from .services import create_order, save_delivery_customer, update_complete_order
+from .models import DailyReconciliation, DeliveryCustomer, Expense, GameRental, Order, OrderItem, normalize_customer_name
+from .services import add_game_rental, create_order, game_rental_summary, remove_game_rental, save_delivery_customer, update_complete_order
 
 
 def packaging_context(order=None, posted_value=None):
@@ -539,9 +539,32 @@ def order_create(request):
             "products": products,
             "product_customizations": product_customizations,
             "custom_items_value": request.POST.get("custom_items", "[]"),
+            "game_rentals": game_rental_summary(),
             **packaging_context(posted_value=request.POST.get("packaging_items") if request.method == "POST" else None),
         },
     )
+
+
+@login_required
+@permission_required("orders.add_order", raise_exception=True)
+@require_POST
+def game_rental_change(request, action):
+    """Botones − / + de rentas de juegos en Nuevo pedido (no tocan el pedido en captura)."""
+    if action == "add":
+        add_game_rental(user=request.user)
+    elif action == "remove":
+        try:
+            remove_game_rental()
+        except ValidationError as error:
+            return JsonResponse({"ok": False, "error": error.messages[0], **_game_rental_payload()}, status=400)
+    else:
+        return JsonResponse({"ok": False, "error": "Acción no válida."}, status=400)
+    return JsonResponse({"ok": True, **_game_rental_payload()})
+
+
+def _game_rental_payload():
+    summary = game_rental_summary()
+    return {"count": summary["count"], "total": f"{summary['total']:.2f}"}
 
 
 def public_order(request):
@@ -1103,14 +1126,16 @@ def reconciliation_report(request):
     cash = order_totals(Order.PaymentMethod.CASH)
     card = order_totals(Order.PaymentMethod.CARD)
     transfer = order_totals(Order.PaymentMethod.TRANSFER)
+    # Rentas de juegos: ingreso aparte de los pedidos, siempre en efectivo.
+    game_rentals = game_rental_summary(selected_date)
     cash_expenses = expense_total(Expense.PaymentMethod.CASH)
     card_expenses = expense_total(Expense.PaymentMethod.CARD)
     transfer_expenses = expense_total(Expense.PaymentMethod.TRANSFER)
-    total_sales = cash["sales"] + card["sales"] + transfer["sales"]
+    total_sales = cash["sales"] + card["sales"] + transfer["sales"] + game_rentals["total"]
     total_tips = cash["tips"] + card["tips"] + transfer["tips"]
     total_expenses = cash_expenses + card_expenses + transfer_expenses
     expected = {
-        "cash": reconciliation.opening_cash + cash["sales"] + cash["tips"] - cash_expenses,
+        "cash": reconciliation.opening_cash + cash["sales"] + cash["tips"] + game_rentals["total"] - cash_expenses,
         "card": card["sales"] + card["tips"] - card_expenses,
         "transfer": transfer["sales"] + transfer["tips"] - transfer_expenses,
     }
@@ -1135,6 +1160,7 @@ def reconciliation_report(request):
         "total_sales": total_sales, "total_tips": total_tips,
         "total_expenses": total_expenses, "net_profit": total_sales - total_expenses,
         "expected": expected, "differences": differences,
+        "game_rentals": game_rentals,
     })
 
 
@@ -1289,6 +1315,9 @@ def sales_report(request):
             "date_to": date_to,
             "summary": summary,
             "tip_summary": tip_summary,
+            "game_rentals": GameRental.objects.filter(operating_date__range=(date_from, date_to)).aggregate(
+                count=Count("id"), total=Coalesce(Sum("unit_price"), Decimal("0.00"), output_field=DecimalField(max_digits=14, decimal_places=2)),
+            ),
             "sales_by_type": sales_by_type,
             "best_selling_products": best_selling_products,
             "page": page,

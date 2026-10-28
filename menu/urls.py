@@ -39,6 +39,7 @@ urlpatterns = [
         name="product_edit",
     ),
     path("configuration/business/", views.business_settings_update, name="business_settings_update"),
+    path("configuration/game-rentals/price/", views.game_rental_price_update, name="game_rental_price_update"),
     path("configuration/packaging/new/", views.packaging_type_form, name="packaging_type_create"),
     path("configuration/packaging/<int:packaging_type_id>/edit/", views.packaging_type_form, name="packaging_type_edit"),
     path("configuration/packaging/<int:packaging_type_id>/delete/", views.packaging_type_delete, name="packaging_type_delete"),

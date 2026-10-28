@@ -14,6 +14,8 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts.permissions import administrator_required, is_administrator
+
 from .customization import (
     customization_group_library,
     parse_customization_payload,
@@ -25,6 +27,7 @@ from .forms import (
     PackagingTypeForm,
     CategoryForm,
     ProductForm,
+    GameRentalPriceForm,
 )
 from .models import BusinessSettings, Category, PackagingType, Product
 
@@ -96,9 +99,11 @@ def menu_list(request):
 @permission_required("menu.view_category", raise_exception=True)
 def menu_configuration(request):
     active_tab = request.GET.get("tab", "products")
-    if active_tab not in {"products", "categories", "settings"}:
+    if active_tab not in {"products", "categories", "settings", "rentals"}:
         active_tab = "products"
     if active_tab == "settings" and not request.user.has_perm("menu.change_product"):
+        active_tab = "products"
+    if active_tab == "rentals" and not is_administrator(request.user):
         active_tab = "products"
 
     categories = Category.objects.annotate(
@@ -138,8 +143,45 @@ def menu_configuration(request):
             "availability": availability,
             "business_settings_form": BusinessSettingsForm(instance=BusinessSettings.load()) if request.user.has_perm("menu.change_product") else None,
             "packaging_types": PackagingType.objects.annotate(product_count=Count("products")) if request.user.has_perm("menu.change_product") else (),
+            **(_game_rental_context() if active_tab == "rentals" else {}),
         },
     )
+
+
+def _game_rental_context():
+    """Pestaña Rentas de juegos: hoy (con − / +), precio e historial de los últimos 30 días."""
+    from datetime import timedelta
+
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from orders.models import GameRental
+    from orders.services import game_rental_summary
+
+    since = timezone.localdate() - timedelta(days=29)
+    history = (
+        GameRental.objects.filter(operating_date__gte=since).values("operating_date")
+        .annotate(count=Count("id"), total=Sum("unit_price")).order_by("-operating_date")
+    )
+    return {
+        "game_rentals": game_rental_summary(),
+        "game_rental_history": history,
+        "game_rental_price_form": GameRentalPriceForm(instance=BusinessSettings.load()),
+    }
+
+
+@administrator_required
+@require_POST
+def game_rental_price_update(request):
+    form = GameRentalPriceForm(request.POST, instance=BusinessSettings.load())
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"El precio de renta de juego quedó en ${form.cleaned_data['game_rental_price']:.2f}. Las rentas ya registradas conservan su precio.")
+    else:
+        for field_errors in form.errors.values():
+            for error in field_errors:
+                messages.error(request, error)
+    return redirect(f"{reverse('menu:configuration')}?tab=rentals")
 
 
 @login_required

@@ -6,10 +6,11 @@ from django.utils import timezone
 
 from django.db.models import Prefetch
 
-from menu.models import PackagingType, Product, ProductOption
+from menu.models import BusinessSettings, PackagingType, Product, ProductOption
 
 from .models import (
     DailyOrderCounter,
+    GameRental,
     DeliveryCustomer,
     Order,
     OrderItem,
@@ -602,3 +603,28 @@ def update_complete_order(*, order, cleaned_data, item_quantities, new_items, pa
         packaging_items=packaging_items,
     )
     return update_order_information(order=order, cleaned_data=cleaned_data)
+
+
+# ---------------------------------------------------------------- rentas de juegos de mesa
+def game_rental_summary(date=None):
+    """Rentas de un día: cantidad y total (en efectivo)."""
+    from django.db.models import Count, Sum
+
+    totals = GameRental.objects.filter(operating_date=date or timezone.localdate()).aggregate(
+        count=Count("id"), total=Sum("unit_price"),
+    )
+    return {"count": totals["count"], "total": totals["total"] or Decimal("0.00")}
+
+
+def add_game_rental(*, user):
+    return GameRental.objects.create(unit_price=BusinessSettings.load().game_rental_price, created_by=user)
+
+
+@transaction.atomic
+def remove_game_rental():
+    """Quita la renta más reciente de hoy (corrige un toque de más)."""
+    rental = GameRental.objects.select_for_update().filter(operating_date=timezone.localdate()).first()
+    if not rental:
+        raise ValidationError("Hoy no hay rentas de juegos para quitar.")
+    rental.delete()
+

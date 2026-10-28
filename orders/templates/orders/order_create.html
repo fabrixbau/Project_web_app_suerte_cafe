@@ -32,6 +32,7 @@
                 <p class="eyebrow">{% if public_order %}Ordena desde aquí{% else %}Tomar orden{% endif %}</p>
                 <h1>{% if public_order %}Suerte Café{% else %}Nuevo pedido{% endif %}</h1>
             </div>
+            {% if not public_order and game_rentals %}{% include "orders/_game_rental_counter.html" %}{% endif %}
 
             <div class="order-type-selector" aria-label="Tipo de pedido">
                 {{ form.order_type.as_hidden }}
@@ -480,6 +481,7 @@
 {% if not public_order %}<script src="{% compatible_js 'payment.js' %}?v=7"></script>{% endif %}
 {% if not public_order %}<script src="{% compatible_js 'table-map.js' %}?v=3"></script>{% endif %}
 <script src="{% compatible_js 'order-flow-focus.js' %}?v=3"></script>
+{% if not public_order %}<script src="{% compatible_js 'game-rental.js' %}?v=1"></script>{% endif %}
 <script src="{% compatible_js 'order-comment.js' %}?v=2"></script>
 <script src="{% compatible_js 'product-search.js' %}?v=6"></script>
 {% endblock %}
