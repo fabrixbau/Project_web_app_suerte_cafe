@@ -8,6 +8,7 @@ from django.db.models import Prefetch
 
 from menu.models import BusinessSettings, PackagingType, Product, ProductOption
 
+from .stock import sync_order_stock
 from .models import (
     DailyOrderCounter,
     GameRental,
@@ -262,6 +263,19 @@ def create_order(*, user, order_type, items, customer_data=None, packaging_items
         else:
             configured_items[key] = configured
 
+    if public_order:
+        # El cliente del QR no ve el aviso de "sin stock" que ve el personal, así que
+        # no puede pedir más piezas de las que quedan.
+        requested = {}
+        for configured in configured_items.values():
+            product_id = configured["product"].id
+            requested[product_id] = requested.get(product_id, 0) + configured["quantity"]
+        for product in Product.objects.select_for_update().filter(id__in=requested, tracks_stock=True).order_by("id"):
+            if requested[product.id] > product.stock_quantity:
+                if product.stock_quantity <= 0:
+                    raise ValidationError(f"{product.name} está agotado.")
+                raise ValidationError(f"Sólo quedan {product.stock_quantity} piezas de {product.name}.")
+
     total = Decimal("0.00")
     for configured in configured_items.values():
         product = configured["product"]
@@ -305,6 +319,7 @@ def create_order(*, user, order_type, items, customer_data=None, packaging_items
     if not public_order:
         save_delivery_customer(order)
 
+    order.out_of_stock_products = sync_order_stock(order, user=user)
     return order
 
 
@@ -436,6 +451,7 @@ def update_order(
             "updated_at",
         ]
     )
+    order.out_of_stock_products = sync_order_stock(order)
     return order
 
 @transaction.atomic
@@ -492,6 +508,7 @@ def update_order_information(*, order, cleaned_data):
         ]
     )
     save_delivery_customer(order)
+    order.out_of_stock_products = sync_order_stock(order)
     return order
 
 
@@ -590,6 +607,7 @@ def update_order_products(*, order, item_quantities, new_items, packaging_items=
     if new_configurations:
         order.status = Order.Status.IN_PROGRESS
         order.save(update_fields=["status", "updated_at"])
+    order.out_of_stock_products = sync_order_stock(order)
     return order
 
 

@@ -35,7 +35,21 @@ from .forms import (
     SalesReportFilterForm,
 )
 from .models import DailyReconciliation, DeliveryCustomer, Expense, GameRental, Order, OrderItem, normalize_customer_name
+from .stock import adjust_stock, consumed_by_order, stock_warning_message, sync_order_stock
 from .services import add_game_rental, create_order, game_rental_summary, remove_game_rental, save_delivery_customer, update_complete_order
+
+
+def add_stock_warning(request, order):
+    if getattr(order, "out_of_stock_products", None):
+        messages.warning(request, stock_warning_message(order.out_of_stock_products), extra_tags="stock-warning")
+
+
+def mark_stock_available(products, order=None):
+    """Piezas que esta pantalla puede usar: las del almacén más las que ya tomó la comanda."""
+    consumed = consumed_by_order(order) if order else {}
+    for product in products:
+        if product.tracks_stock:
+            product.stock_available = product.stock_quantity + consumed.get(product.id, 0)
 
 
 def packaging_context(order=None, posted_value=None):
@@ -286,6 +300,9 @@ def order_edit(request, order_id):
         item.selected_quantity = item.quantity
     for product in products:
         product.selected_quantity = 0
+    mark_stock_available(
+        products + [item.product for item in current_items if item.product is not None], order=order,
+    )
 
     if request.method == "POST":
         item_quantities = {}
@@ -331,7 +348,7 @@ def order_edit(request, order_id):
 
         if information_form.is_valid() and not product_errors:
             try:
-                update_complete_order(
+                updated_order = update_complete_order(
                     order=order,
                     cleaned_data=information_form.cleaned_data,
                     item_quantities=item_quantities,
@@ -346,6 +363,7 @@ def order_edit(request, order_id):
                     f"El pedido {order.formatted_number} fue actualizado.",
                     extra_tags="order-success",
                 )
+                add_stock_warning(request, updated_order)
                 return redirect("orders:detail", order_id=order.id)
 
     return render(
@@ -403,6 +421,8 @@ def order_status_update(request, order_id):
                     update_fields.append("hot_bar_status")
                 order.items.update(preparation_status=bar_status)
             order.save(update_fields=update_fields)
+            # Cancelar regresa las piezas al stock; reactivar las vuelve a descontar.
+            order.out_of_stock_products = sync_order_stock(order, user=request.user)
 
     if new_status in Order.Status.values:
         if is_async:
@@ -411,12 +431,17 @@ def order_status_update(request, order_id):
                     "ok": True,
                     "status": order.status,
                     "status_label": order.get_status_display(),
+                    "stock_warning": (
+                        stock_warning_message(order.out_of_stock_products)
+                        if getattr(order, "out_of_stock_products", None) else ""
+                    ),
                 }
             )
         messages.success(
             request,
             f"El pedido {order.formatted_number} fue actualizado.",
         )
+        add_stock_warning(request, order)
 
     next_url = request.POST.get("next")
     if next_url and url_has_allowed_host_and_scheme(
@@ -449,6 +474,7 @@ def order_create(request):
     )
     products = list(products)
     product_customizations = prepare_product_customizations(products)
+    mark_stock_available(products)
 
     form = OrderCreateForm(
         request.POST or None,
@@ -525,6 +551,7 @@ def order_create(request):
                     f"Pedido #{order.daily_number:03d} guardado.",
                     extra_tags="order-success",
                 )
+                add_stock_warning(request, order)
                 create_url = reverse("orders:create")
                 return redirect(f"{create_url}?created_order={order.id}")
     else:
@@ -577,6 +604,8 @@ def public_order(request):
         "category", "category__default_packaging_type", "packaging_type"
     ).prefetch_related(Prefetch("option_groups__options", queryset=available_options, to_attr="available_options")).order_by("category__name", "name"))
     product_customizations = prepare_product_customizations(products)
+    for product in products:
+        product.is_sold_out = product.tracks_stock and product.stock_quantity <= 0
     # El cliente no cobra ni define el cobro: caja lo confirma después.
     public_post = request.POST.copy() if request.method == "POST" else None
     if public_post is not None:
@@ -943,7 +972,33 @@ def build_kitchen_context(filter_mode=None):
 def kitchen_live(request):
     context = build_kitchen_context(request.GET.get("filter"))
     return JsonResponse({
-        "html": render_to_string("orders/_kitchen_board.html", context, request=request)
+        "html": render_to_string("orders/_kitchen_board.html", context, request=request),
+        # Hora del servidor (ms) para que todos los dispositivos oculten al mismo tiempo
+        # aunque el reloj de cada celular esté desfasado.
+        "server_now": int(timezone.now().timestamp() * 1000),
+    })
+
+
+@login_required
+@require_POST
+def kitchen_item_check(request, item_id):
+    """Palomea o despalomea un producto de Cocina para todos los dispositivos."""
+    try:
+        checked = json.loads(request.body or "{}").get("checked")
+    except json.JSONDecodeError:
+        return JsonResponse({"success": False, "error": "Datos inválidos"}, status=400)
+    if not isinstance(checked, bool):
+        return JsonResponse({"success": False, "error": "Datos inválidos"}, status=400)
+    item = get_object_or_404(OrderItem, pk=item_id)
+    if checked and item.kitchen_checked_at is None:
+        item.kitchen_checked_at = timezone.now()
+    elif not checked:
+        item.kitchen_checked_at = None
+    item.save(update_fields=["kitchen_checked_at"])
+    return JsonResponse({
+        "success": True,
+        "checked_at": int(item.kitchen_checked_at.timestamp() * 1000) if item.kitchen_checked_at else None,
+        "server_now": int(timezone.now().timestamp() * 1000),
     })
 
 
@@ -1034,6 +1089,61 @@ def update_bar_status(request, order_id):
         return JsonResponse({"success": False, "error": "Datos inválidos"}, status=400)
     except Exception:
         return JsonResponse({"success": False, "error": "No fue posible actualizar la barra."}, status=500)
+
+
+# ---------------------------------------------------------------- stock por piezas
+def _stock_products():
+    return Product.objects.filter(tracks_stock=True).select_related("category").order_by("category__name", "name")
+
+
+@login_required
+def stock_list(request):
+    """Productos con stock: piezas que quedan y ajuste rápido (sólo administradores)."""
+    products = list(_stock_products())
+    return render(request, "orders/stock_list.html", {
+        "products": products,
+        "out_count": sum(1 for product in products if product.stock_state == "out"),
+        "low_count": sum(1 for product in products if product.stock_state == "low"),
+        "adjust_modes": STOCK_ADJUST_MODES,
+    })
+
+
+STOCK_ADJUST_MODES = (("add", "Sumar piezas"), ("remove", "Restar piezas"), ("set", "Fijar cantidad exacta"))
+
+
+@login_required
+def stock_product(request, product_id):
+    """Historial de un producto: a qué comandas se fueron sus piezas y cada ajuste."""
+    product = get_object_or_404(_stock_products(), id=product_id)
+    movements = product.stock_movements.select_related("order", "user")
+    page = Paginator(movements, 40).get_page(request.GET.get("page"))
+    return render(request, "orders/stock_product.html", {
+        "product": product, "page": page, "adjust_modes": STOCK_ADJUST_MODES,
+    })
+
+
+@administrator_required
+@require_POST
+def stock_adjust(request, product_id):
+    product = get_object_or_404(_stock_products(), id=product_id)
+    try:
+        quantity = int(request.POST.get("quantity", ""))
+    except (TypeError, ValueError):
+        messages.error(request, f"Escribe una cantidad válida para {product.name}.")
+    else:
+        try:
+            product = adjust_stock(
+                product, mode=request.POST.get("mode", ""), quantity=quantity,
+                user=request.user, note=request.POST.get("note", ""),
+            )
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, f"{product.name}: ahora quedan {product.stock_quantity} piezas.", extra_tags="stock-success")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("orders:stock_list")
 
 
 @administrator_required

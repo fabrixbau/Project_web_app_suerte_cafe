@@ -15,6 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.permissions import administrator_required, is_administrator
+from orders.stock import set_initial_stock
 
 from .customization import (
     customization_group_library,
@@ -303,6 +304,8 @@ def product_create(request):
         with transaction.atomic():
             product = form.save()
             sync_product_customization(product, clean_groups)
+            if form.starts_tracking_stock:
+                set_initial_stock(product, form.cleaned_data["initial_stock"], user=request.user)
 
         messages.success(
             request,
@@ -342,6 +345,8 @@ def product_edit(request, product_id):
         with transaction.atomic():
             product = form.save()
             sync_product_customization(product, clean_groups)
+            if form.starts_tracking_stock:
+                set_initial_stock(product, form.cleaned_data["initial_stock"], user=request.user)
 
         messages.success(
             request,

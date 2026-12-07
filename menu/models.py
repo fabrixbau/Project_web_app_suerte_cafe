@@ -95,12 +95,34 @@ class Product(models.Model):
         blank=True,
         related_name="products",
     )
+    # Stock por piezas (p. ej. panqués). Puede quedar en negativo: se permite vender sin
+    # piezas y el número negativo indica cuántas se vendieron de más hasta reponer.
+    tracks_stock = models.BooleanField(
+        default=False,
+        help_text="Lleva un conteo de piezas disponibles que baja con cada comanda.",
+    )
+    stock_quantity = models.IntegerField(default=0)
+    low_stock_threshold = models.PositiveIntegerField(
+        default=3,
+        help_text="Con esta cantidad de piezas o menos se marca como \"quedan pocas\".",
+    )
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    @property
+    def stock_state(self):
+        """'out' (0 o menos), 'low' (en o bajo el límite), 'ok' o None si no lleva stock."""
+        if not self.tracks_stock:
+            return None
+        if self.stock_quantity <= 0:
+            return "out"
+        if self.stock_quantity <= self.low_stock_threshold:
+            return "low"
+        return "ok"
 
 
     @property

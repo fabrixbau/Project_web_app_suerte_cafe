@@ -1,10 +1,11 @@
 (() => {
     const statusClasses = ["status-in_progress", "status-completed", "status-canceled"];
 
-    function showError(message) {
+    function showError(message, title = "No se pudo cambiar el estado") {
         const container = document.createElement("div");
         container.className = "app-notifications";
-        container.innerHTML = '<article class="app-notification notification-error"><div class="notification-content"><strong>No se pudo cambiar el estado</strong><p class="notification-message"></p></div><div class="notification-actions"><button type="button" data-close-notification aria-label="Cerrar notificación">×</button></div></article>';
+        container.innerHTML = '<article class="app-notification notification-error"><div class="notification-content"><strong></strong><p class="notification-message"></p></div><div class="notification-actions"><button type="button" data-close-notification aria-label="Cerrar notificación">×</button></div></article>';
+        container.querySelector("strong").textContent = title;
         container.querySelector(".notification-message").textContent = message;
         container.querySelector("[data-close-notification]").addEventListener("click", () => container.remove());
         document.body.appendChild(container);
@@ -50,6 +51,8 @@
             }
             if (!response.ok || !data.ok) throw new Error(data.error || "Intenta nuevamente.");
             updateMatchingButtons(form.action, data);
+            // Reactivar una comanda vuelve a descontar piezas: avisa si algo quedó sin stock.
+            if (data.stock_warning) showError(data.stock_warning, "⚠ Sin stock");
             document.dispatchEvent(new CustomEvent("order-status-changed", {detail: data}));
         } catch (error) {
             showError(error.message || "No fue posible actualizar el pedido.");

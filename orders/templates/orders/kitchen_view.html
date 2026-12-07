@@ -12,7 +12,7 @@
             <a href="?filter=two_players" class="{% if filter_mode == 'two_players' %}is-active{% endif %}"><span class="mode-mark mode-pair"></span><strong>2 players</strong><small>Ambas barras</small></a>
         </nav>
     </header>
-    <section id="kitchen-board" data-live-url="{% url 'orders:kitchen_live' %}">{% include "orders/_kitchen_board.html" %}</section>
+    <section id="kitchen-board" data-live-url="{% url 'orders:kitchen_live' %}" data-server-now="{% now 'U' %}000">{% include "orders/_kitchen_board.html" %}</section>
 </main>
 <dialog id="kitchen-hidden-dialog" class="kitchen-hidden-dialog" aria-labelledby="kitchen-hidden-title">
     <header><div><p class="eyebrow">Fuera de vista</p><h2 id="kitchen-hidden-title">Productos ocultos</h2><span data-hidden-dialog-context></span></div><button type="button" data-hidden-dialog-close aria-label="Cerrar">×</button></header>
@@ -20,4 +20,4 @@
 </dialog>
 {% endblock %}
 {% load compat %}
-{% block extra_js %}<script src="{% compatible_js 'kitchen-board.js' %}?v=6"></script>{% endblock %}
+{% block extra_js %}<script src="{% compatible_js 'kitchen-board.js' %}?v=7"></script>{% endblock %}

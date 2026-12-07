@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Stock de {{ product.name }} | Suerte Café{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><a class="stock-back" href="{% url 'orders:stock_list' %}">← Stock</a><h1>{{ product.name }}</h1><p>{{ product.category.name }} · Aviso de "pocas" en {{ product.low_stock_threshold }} pieza{{ product.low_stock_threshold|pluralize }} o menos</p></div>
+    <div class="stock-count stock-count-large is-{{ product.stock_state }}"><strong>{{ product.stock_quantity }}</strong><span>{% if product.stock_state == "out" %}Sin stock{% elif product.stock_state == "low" %}Quedan pocas{% else %}piezas disponibles{% endif %}</span></div>
+</div>
+{% include "orders/_stock_feedback.html" %}
+{% if is_administrator %}<section class="stock-card stock-adjust-panel"><h2>Ajustar piezas</h2>{% include "orders/_stock_adjust_form.html" with next_url=request.get_full_path %}</section>{% endif %}
+<section class="stock-history">
+    <h2>Historial</h2>
+    {% if page.object_list %}
+    <div class="stock-history-list">
+        {% for movement in page %}
+        <article class="stock-movement is-{{ movement.kind }}">
+            <div class="stock-movement-change {% if movement.quantity_change > 0 %}is-positive{% else %}is-negative{% endif %}">{% if movement.quantity_change > 0 %}+{% endif %}{{ movement.quantity_change }}</div>
+            <div class="stock-movement-info">
+                <strong>{{ movement.get_kind_display }}{% if movement.order %} · <a href="{% url 'orders:detail' movement.order.id %}">Comanda {{ movement.order.formatted_number }}</a>{% elif movement.kind != "adjustment" and movement.kind != "initial" %} · Comanda eliminada{% endif %}</strong>
+                <small>{{ movement.created_at|date:"d M Y, H:i" }}{% if movement.user %} · {{ movement.user.username }}{% endif %}{% if movement.order %} · {{ movement.order.customer_name|default:"Sin nombre" }}{% endif %}</small>
+                {% if movement.note %}<small class="stock-movement-note">{{ movement.note }}</small>{% endif %}
+            </div>
+            <div class="stock-movement-balance"><span>Quedaron</span><strong>{{ movement.balance_after }}</strong></div>
+        </article>
+        {% endfor %}
+    </div>
+    {% if page.paginator.num_pages > 1 %}<nav class="pagination">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
+    {% else %}<p class="stock-empty">Este producto todavía no tiene movimientos.</p>{% endif %}
+</section>
+{% endblock %}

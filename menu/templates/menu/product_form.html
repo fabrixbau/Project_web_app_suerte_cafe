@@ -7,7 +7,8 @@
     <form method="post" enctype="multipart/form-data" class="modern-form form-card modern-select-form" novalidate data-product-editor>
         {% csrf_token %} {{ form.non_field_errors }}
         {% for field in form %}
-            {% if field.is_hidden %}
+            {% if field.name in form.STOCK_FIELDS %}
+            {% elif field.is_hidden %}
                 {{ field }}
             {% elif field.field.widget.input_type == "checkbox" %}
                 <div class="form-field switch-field">
@@ -25,6 +26,25 @@
                 <div class="form-field">{{ field.label_tag }} {{ field }}{% if field.name == "packaging_type" %}<small>Déjalo vacío para usar automáticamente el envase configurado en la categoría.</small>{% elif field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
             {% endif %}
         {% endfor %}
+        <fieldset class="product-stock-panel" data-stock-panel>
+            <legend>Stock por piezas</legend>
+            <div class="form-field switch-field">
+                <div>
+                    <label for="{{ form.tracks_stock.id_for_label }}">{{ form.tracks_stock.label }}</label>
+                    <small>{{ form.tracks_stock.help_text }} Al llegar a 0 se avisa en la tablet, pero la venta sí se puede cerrar.</small>
+                </div>
+                <label class="modern-switch" for="{{ form.tracks_stock.id_for_label }}">{{ form.tracks_stock }}<span aria-hidden="true"></span></label>
+                {{ form.tracks_stock.errors }}
+            </div>
+            <div class="product-stock-details" data-stock-details{% if not form.tracks_stock.value %} hidden{% endif %}>
+                {% if form.was_tracking_stock %}
+                    <p class="product-stock-current">Quedan <strong>{{ product.stock_quantity }}</strong> piezas. <a href="{% url 'orders:stock_product' product.id %}">Ajustar piezas en Stock →</a></p>
+                {% else %}
+                    <div class="form-field">{{ form.initial_stock.label_tag }} {{ form.initial_stock }}<small>Con este número empieza el conteo; después se ajusta desde la pestaña Stock.</small>{{ form.initial_stock.errors }}</div>
+                {% endif %}
+                <div class="form-field">{{ form.low_stock_threshold.label_tag }} {{ form.low_stock_threshold }}<small>{{ form.low_stock_threshold.help_text }}</small>{{ form.low_stock_threshold.errors }}</div>
+            </div>
+        </fieldset>
         <fieldset id="product-ingredients" class="integrated-customization" data-customization-editor>
             <legend>Ingredientes y complementos</legend>
             <p class="section-help">Crea aquí mismo los grupos de opciones (por ejemplo "Leche" o "Tamaño") y sus ingredientes, sin salir de esta pantalla. Marca como estándar lo que normalmente incluye el producto. Para sustitutos equivalentes, escribe el mismo nombre en "Par de sustitución" en ambas opciones (por ejemplo, "Leche" en Leche entera y Leche deslactosada).</p>
@@ -45,4 +65,17 @@
 </div>
 {% endblock %}
 {% load compat %}
-{% block extra_js %}<script src="{% compatible_js 'product-image-framing.js' %}?v=2"></script><script src="{% compatible_js 'product-customization-editor.js' %}?v=2"></script>{% endblock %}
+{% block extra_js %}<script>
+(function () {
+    var panel = document.querySelector("[data-stock-panel]");
+    if (!panel) return;
+    var toggle = panel.querySelector("input[type=checkbox]");
+    var details = panel.querySelector("[data-stock-details]");
+    function sync() {
+        details.hidden = !toggle.checked;
+        var first = details.querySelector("input[name=initial_stock]");
+        if (toggle.checked && first && !first.value) first.focus();
+    }
+    toggle.addEventListener("change", sync);
+})();
+</script><script src="{% compatible_js 'product-image-framing.js' %}?v=2"></script><script src="{% compatible_js 'product-customization-editor.js' %}?v=2"></script>{% endblock %}

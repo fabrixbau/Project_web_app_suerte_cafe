@@ -420,3 +420,59 @@ class DeliveryCustomerLookupTests(TestCase):
         self.assertEqual(match["name"], "María González")
         self.assertEqual(match["street"], "Calle Reforma")
         self.assertEqual(match["exterior_number"], "18")
+
+
+class KitchenItemCheckTests(TestCase):
+    """La palomita de Cocina se guarda en el servidor para que todos los dispositivos la vean."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="barista", password="clave-segura-123")
+        category = Category.objects.create(name="Bebidas calientes")
+        product = Product.objects.create(category=category, name="Capuchino", price=Decimal("30.00"), is_available=True)
+        self.order = create_order(
+            user=self.user, order_type=Order.OrderType.PICKUP,
+            items=[{"product_id": product.id, "quantity": 1}],
+        )
+        self.item = self.order.items.get()
+        self.url = reverse("orders:kitchen_item_check", args=[self.item.id])
+        self.client.force_login(self.user)
+
+    def post(self, payload):
+        return self.client.post(self.url, data=json.dumps(payload), content_type="application/json")
+
+    def test_checking_an_item_saves_the_time_and_the_live_board_shares_it(self):
+        response = self.post({"checked": True})
+        self.assertEqual(response.status_code, 200)
+        self.item.refresh_from_db()
+        self.assertIsNotNone(self.item.kitchen_checked_at)
+        self.assertEqual(response.json()["checked_at"], int(self.item.kitchen_checked_at.timestamp() * 1000))
+
+        # Otro dispositivo recibe la palomita en su siguiente actualización automática.
+        live = self.client.get(reverse("orders:kitchen_live"), {"filter": "hot"}).json()
+        self.assertIn(f'data-checked-at="{int(self.item.kitchen_checked_at.timestamp())}000"', live["html"])
+        self.assertIn("server_now", live)
+
+    def test_checking_again_keeps_the_original_time(self):
+        self.post({"checked": True})
+        self.item.refresh_from_db()
+        first_time = self.item.kitchen_checked_at
+        self.post({"checked": True})
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.kitchen_checked_at, first_time)
+
+    def test_unchecking_or_restoring_clears_the_check(self):
+        self.post({"checked": True})
+        response = self.post({"checked": False})
+        self.assertIsNone(response.json()["checked_at"])
+        self.item.refresh_from_db()
+        self.assertIsNone(self.item.kitchen_checked_at)
+        live = self.client.get(reverse("orders:kitchen_live"), {"filter": "hot"}).json()
+        self.assertIn('data-checked-at=""', live["html"])
+
+    def test_rejects_invalid_payloads_and_anonymous_users(self):
+        self.assertEqual(self.post({"checked": "yes"}).status_code, 400)
+        self.assertEqual(self.client.post(self.url, data="{", content_type="application/json").status_code, 400)
+        self.client.logout()
+        self.assertEqual(self.post({"checked": True}).status_code, 302)
+        self.item.refresh_from_db()
+        self.assertIsNone(self.item.kitchen_checked_at)

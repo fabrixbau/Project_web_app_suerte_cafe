@@ -147,6 +147,16 @@
                 <h3>{{ category.grouper.name }}</h3>
                 <div class="product-grid">
                     {% for product in category.list %}
+                        {% if public_order and product.is_sold_out %}
+                        <article class="product-card is-sold-out" aria-disabled="true" title="Producto agotado">
+                            <div class="product-card-image-frame">
+                                {% if product.image %}<img class="product-card-image" src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async" style="--product-image-x:{{ product.image_position_x }}%;--product-image-y:{{ product.image_position_y }}%;--product-image-zoom:{{ product.image_zoom }}">{% else %}<img class="product-card-image" src="{% static 'img/ui/placeholders/product.svg' %}" alt="" loading="lazy" decoding="async">{% endif %}
+                                <span class="stock-badge is-out">Agotado</span>
+                            </div>
+                            <div class="product-card-copy"><strong>{{ product.name }}</strong>{% if product.description %}<small>{{ product.description }}</small>{% endif %}</div>
+                            <div class="product-card-footer"><strong>${{ product.standard_price }}</strong></div>
+                        </article>
+                        {% else %}
                         <article
                             class="product-card quick-add-card"
                             data-name="{{ product.name }}"
@@ -155,6 +165,7 @@
                             data-has-options="{% if product.has_options %}true{% else %}false{% endif %}"
                             data-requires-customization="{% if product.requires_customization %}true{% else %}false{% endif %}"
                             data-packaging-type="{{ product.effective_packaging_type_id|default:'' }}"
+                            {% if product.tracks_stock and not public_order %}data-stock-available="{{ product.stock_available }}" data-stock-low="{{ product.low_stock_threshold }}"{% endif %}
                             title="{% if product.requires_customization %}Personaliza el producto antes de agregarlo{% else %}Haz clic en la tarjeta para agregar una unidad{% endif %}"
                         >
                             <div class="product-card-image-frame">
@@ -163,6 +174,7 @@
                                 {% else %}
                                     <img class="product-card-image" src="{% static 'img/ui/placeholders/product.svg' %}" alt="" loading="lazy" decoding="async">
                                 {% endif %}
+                                {% if product.tracks_stock and not public_order %}<span class="stock-badge" data-stock-badge></span>{% endif %}
                             </div>
 
                             <div class="product-card-copy">
@@ -190,6 +202,7 @@
                             </div>
                             {% if product.has_options %}<button type="button" class="customize-product-button" data-customize-product="{{ product.id }}">Personalizar</button>{% else %}<span class="customize-product-spacer" aria-hidden="true"></span>{% endif %}
                         </article>
+                        {% endif %}
                     {% endfor %}
                 </div>
             </section>
@@ -484,4 +497,5 @@
 {% if not public_order %}<script src="{% compatible_js 'game-rental.js' %}?v=1"></script>{% endif %}
 <script src="{% compatible_js 'order-comment.js' %}?v=2"></script>
 <script src="{% compatible_js 'product-search.js' %}?v=6"></script>
+{% if not public_order and not legacy_ios9 %}<script src="{% static 'js/stock-alert.js' %}?v=1"></script>{% endif %}
 {% endblock %}

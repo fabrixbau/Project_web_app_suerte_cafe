@@ -1521,3 +1521,71 @@ body:has(dialog[open]) .lachi *, body:has(#calculator:not([hidden]):not(.is-hidd
 .game-rental-history th, .game-rental-history td { padding: .45rem .3rem; text-align: left; border-bottom: 1px solid #eee3d2; }
 .game-rental-history td + td, .game-rental-history th + th { text-align: right; }
 
+
+/* ---------------------------------------------------------------- Stock por piezas */
+.stock-badge { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 9px; color: #24412f; background: #e3f1e7; border: 1px solid #a9cdb4; border-radius: 999px; font-size: .74rem; font-weight: 800; line-height: 1.2; box-shadow: 0 2px 8px rgba(0, 0, 0, .14); }
+.stock-badge.is-low { color: #5c3d00; background: #ffe7a8; border-color: #e2b23d; }
+.stock-badge.is-out { color: #fff; background: #c62f2f; border-color: #9f1f1f; }
+.product-card.is-sold-out { opacity: .62; cursor: not-allowed; filter: grayscale(.55); }
+.stock-alert-dialog { width: min(92vw, 520px); padding: 32px 28px 26px; text-align: center; color: #3b0d0d; background: #fff4f3; border: 4px solid #c62f2f; border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+.stock-alert-dialog::backdrop { background: rgba(70, 8, 8, .55); backdrop-filter: blur(3px); }
+.stock-alert-icon { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px; color: #fff; background: #c62f2f; border-radius: 50%; font-size: 2.8rem; animation: stock-alert-pulse 1s ease-in-out 2; }
+.stock-alert-dialog h2 { margin: 0 0 10px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; }
+.stock-alert-dialog p { margin: 0 0 22px; font-size: 1.12rem; line-height: 1.45; }
+.stock-alert-dialog button { width: 100%; min-height: 58px; color: #fff; background: #c62f2f; border: 0; border-radius: 14px; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+@keyframes stock-alert-pulse { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .stock-alert-icon { animation: none; } }
+.app-notification.notification-stock { border-left-width: 8px; }
+.stock-feedback { margin: 0 0 16px; padding: 12px 16px; color: #1f4a32; background: #e3f1e7; border: 1px solid #a9cdb4; border-radius: 12px; font-weight: 700; }
+.stock-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.stock-chip { padding: 5px 12px; border-radius: 999px; font-size: .85rem; }
+.stock-chip.is-low { color: #5c3d00; background: #ffe7a8; }
+.stock-chip.is-out { color: #fff; background: #c62f2f; }
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.stock-card { display: grid; gap: 12px; padding: 18px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-top: 6px solid #5c9a73; border-radius: 16px; box-shadow: 0 6px 18px var(--shadow); }
+.stock-card.is-low { border-top-color: #e2b23d; }
+.stock-card.is-out { border-top-color: #c62f2f; }
+.stock-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.stock-card h2 { margin: 2px 0 0; font-size: 1.15rem; }
+.stock-card header small, .stock-threshold { color: var(--muted, #7b6d64); font-size: .8rem; }
+.stock-threshold { margin: 0; }
+.stock-count { display: grid; justify-items: end; line-height: 1; }
+.stock-count strong { font-size: 2.2rem; }
+.stock-count span { margin-top: 4px; font-size: .76rem; font-weight: 700; }
+.stock-card.is-low .stock-count strong, .stock-count-large.is-low strong { color: #b07a00; }
+.stock-card.is-out .stock-count strong, .stock-count-large.is-out strong { color: #c62f2f; }
+.stock-count-large strong { font-size: 3.2rem; }
+.stock-adjust-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.stock-adjust-form label { display: grid; gap: 4px; font-size: .8rem; font-weight: 700; }
+.stock-adjust-form input, .stock-adjust-form select { width: 100%; min-height: 44px; }
+.stock-adjust-form .stock-adjust-note, .stock-adjust-form button { grid-column: 1 / -1; }
+.stock-adjust-form button { min-height: 46px; }
+.stock-card footer { display: flex; justify-content: flex-end; }
+.stock-adjust-panel { max-width: 640px; margin-bottom: 22px; }
+.stock-adjust-panel h2, .stock-history h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.stock-back { display: inline-block; margin-bottom: 6px; }
+.stock-history-list { display: grid; gap: 8px; }
+.stock-movement { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.stock-movement-change { font-size: 1.35rem; font-weight: 800; text-align: center; }
+.stock-movement-change.is-positive { color: #2f7a4b; }
+.stock-movement-change.is-negative { color: #c62f2f; }
+.stock-movement-info { display: grid; gap: 3px; min-width: 0; }
+.stock-movement-info small { color: var(--muted, #7b6d64); }
+.stock-movement-note { font-style: italic; }
+.stock-movement-balance { display: grid; justify-items: end; font-size: .74rem; }
+.stock-movement-balance strong { font-size: 1.15rem; }
+.stock-empty { display: grid; justify-items: start; gap: 8px; padding: 22px; background: var(--surface); border: 1px dashed var(--border); border-radius: 16px; }
+.product-stock-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; }
+.product-stock-panel legend { padding: 0 6px; font-weight: 800; }
+.product-stock-details { display: grid; gap: 12px; padding: 14px; background: var(--surface-soft); border-radius: 12px; }
+.product-stock-current { margin: 0; }
+@media (max-width: 520px) {
+    .stock-adjust-form { grid-template-columns: 1fr; }
+    .stock-movement { grid-template-columns: 48px 1fr; }
+    .stock-movement-balance { grid-column: 2; justify-items: start; }
+}
+:root[data-theme="dark"] .stock-alert-dialog { color: #ffe1de; background: #3a1616; }
+:root[data-theme="dark"] .stock-feedback { color: #c7f1df; background: #19392f; border-color: #477963; }
+:root[data-theme="dark"] .stock-movement-change.is-positive { color: #8fd3a8; }
+:root[data-theme="dark"] .stock-movement-change.is-negative, :root[data-theme="dark"] .stock-card.is-out .stock-count strong, :root[data-theme="dark"] .stock-count-large.is-out strong { color: #ff8f86; }
+:root[data-theme="dark"] .stock-card.is-low .stock-count strong, :root[data-theme="dark"] .stock-count-large.is-low strong { color: #f2c75c; }

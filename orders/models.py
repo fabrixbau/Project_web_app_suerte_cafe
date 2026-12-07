@@ -339,6 +339,9 @@ class OrderItem(models.Model):
         choices=PreparationStatus.choices,
         default=PreparationStatus.PENDING,
     )
+    # Palomita de Cocina compartida entre dispositivos: cuándo se palomeó el producto.
+    # A los KITCHEN_HIDE_DELAY_SECONDS de esa hora se oculta en todas las pantallas.
+    kitchen_checked_at = models.DateTimeField(null=True, blank=True)
     unit_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -363,3 +366,38 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product_name_snapshot} × {self.quantity}"
+
+
+class StockMovement(models.Model):
+    """Cada entrada o salida de piezas de un producto con stock (trazabilidad)."""
+
+    class Kind(models.TextChoices):
+        INITIAL = "initial", "Stock inicial"
+        SALE = "sale", "Venta"
+        ORDER_EDIT = "order_edit", "Comanda modificada"
+        CANCELLATION = "cancellation", "Comanda cancelada"
+        ADJUSTMENT = "adjustment", "Ajuste manual"
+
+    # Movimientos ligados a comandas: su suma dice cuántas piezas consume cada comanda.
+    ORDER_KINDS = (Kind.SALE, Kind.ORDER_EDIT, Kind.CANCELLATION)
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="stock_movements")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    quantity_change = models.IntegerField()
+    balance_after = models.IntegerField()
+    order = models.ForeignKey(
+        Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="stock_movements",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="stock_movements",
+    )
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["product", "-created_at"], name="stock_product_date_idx")]
+
+    def __str__(self):
+        return f"{self.product} {self.quantity_change:+d}"

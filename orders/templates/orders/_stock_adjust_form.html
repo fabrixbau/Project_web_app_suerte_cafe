@@ -1,0 +1,9 @@
+{% comment %}Ajuste manual de piezas (sólo administradores). Recibe product, adjust_modes y next_url.{% endcomment %}
+<form method="post" action="{% url 'orders:stock_adjust' product.id %}" class="stock-adjust-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Movimiento<select name="mode">{% for value, label in adjust_modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Piezas<input type="number" name="quantity" min="0" step="1" inputmode="numeric" required></label>
+    <label class="stock-adjust-note">Nota (opcional)<input type="text" name="note" maxlength="200" placeholder="Ej. Llegaron 12 panqués"></label>
+    <button type="submit">Guardar ajuste</button>
+</form>

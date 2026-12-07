@@ -4,35 +4,47 @@
     const hiddenDialog = document.querySelector("#kitchen-hidden-dialog");
     const hiddenDialogList = hiddenDialog?.querySelector("[data-hidden-dialog-list]");
     const hiddenDialogContext = hiddenDialog?.querySelector("[data-hidden-dialog-context]");
-    const storageKey = "suerte-cafe:kitchen-hidden-items:v1";
-    const pendingDeadlines = new Map();
-    const pendingTimers = new Map();
+    // La palomita vive en el servidor (OrderItem.kitchen_checked_at), así que todos los
+    // dispositivos ven lo mismo: se palomea en uno y, a los 7 s de esa hora, se oculta en todos.
+    const hideDelayMs = 7000;
+    // Cambios propios que todavía no confirma el servidor: se respetan sobre lo que llegue
+    // en la actualización automática para que la palomita no "parpadee".
+    const pendingWrites = new Map();
+    let writeVersion = 0;
+    let clockOffset = Number(board.dataset.serverNow || 0) ? Number(board.dataset.serverNow) - Date.now() : 0;
+    let visibilityTimer = null;
     let activeHiddenTicketKey = null;
     let busy = false;
 
-    function loadHiddenItems() {
-        try {
-            const saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}");
-            const recentLimit = Date.now() - (7 * 24 * 60 * 60 * 1000);
-            return new Map(Object.entries(saved).filter(([, hiddenAt]) => Number(hiddenAt) >= recentLimit));
-        } catch (_) {
-            return new Map();
-        }
+    // Antes el ocultado se guardaba sólo en este navegador; se limpia ese dato viejo.
+    try { window.localStorage.removeItem("suerte-cafe:kitchen-hidden-items:v1"); } catch (_) { /* sin almacenamiento */ }
+
+    const serverNow = () => Date.now() + clockOffset;
+    const syncClock = (serverTime) => { if (Number(serverTime)) clockOffset = Number(serverTime) - Date.now(); };
+
+    function checkedAt(row) {
+        const key = row.dataset.kitchenItemKey;
+        if (pendingWrites.has(key)) return pendingWrites.get(key).checkedAt;
+        return Number(row.dataset.checkedAt) || null;
     }
 
-    const hiddenItems = loadHiddenItems();
+    function isHidden(row) {
+        const checked = checkedAt(row);
+        return checked !== null && serverNow() >= checked + hideDelayMs;
+    }
 
-    function saveHiddenItems() {
-        try {
-            window.localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(hiddenItems)));
-        } catch (_) { /* La vista sigue funcionando durante esta sesiÃ³n. */ }
+    function isCounting(row) {
+        return checkedAt(row) !== null && !isHidden(row);
+    }
+
+    function rowForKey(key) {
+        return board.querySelector(`[data-kitchen-item-key="${CSS.escape(key)}"]`);
     }
 
     function hiddenRowsForTicket(ticketKey) {
         const ticket = board.querySelector(`[data-kitchen-ticket][data-ticket-key="${CSS.escape(ticketKey)}"]`);
         if (!ticket) return [];
-        return [...ticket.querySelectorAll("[data-kitchen-item-key]")]
-            .filter((row) => hiddenItems.has(row.dataset.kitchenItemKey));
+        return [...ticket.querySelectorAll("[data-kitchen-item-key]")].filter(isHidden);
     }
 
     function renderHiddenDialog() {
@@ -68,14 +80,18 @@
     }
 
     function applyItemVisibility() {
+        window.clearTimeout(visibilityTimer);
+        let nextChangeIn = null;
         board.querySelectorAll("[data-kitchen-item-key]").forEach((row) => {
-            const key = row.dataset.kitchenItemKey;
-            const hidden = hiddenItems.has(key);
-            row.hidden = hidden;
+            row.hidden = isHidden(row);
+            const counting = isCounting(row);
             const check = row.querySelector("[data-kitchen-item-check]");
-            const counting = pendingDeadlines.has(key);
             check?.classList.toggle("is-counting", counting);
             check?.setAttribute("aria-pressed", counting ? "true" : "false");
+            if (counting) {
+                const remaining = checkedAt(row) + hideDelayMs - serverNow();
+                nextChangeIn = nextChangeIn === null ? remaining : Math.min(nextChangeIn, remaining);
+            }
         });
         board.querySelectorAll("[data-kitchen-ticket]").forEach((ticket) => {
             const count = hiddenRowsForTicket(ticket.dataset.ticketKey).length;
@@ -88,54 +104,64 @@
                 : "No hay productos ocultos");
         });
         renderHiddenDialog();
-    }
-
-    function cancelPendingHide(key) {
-        window.clearTimeout(pendingTimers.get(key));
-        pendingTimers.delete(key);
-        pendingDeadlines.delete(key);
-        applyItemVisibility();
-    }
-
-    function finishPendingHide(key) {
-        pendingTimers.delete(key);
-        pendingDeadlines.delete(key);
-        hiddenItems.set(key, Date.now());
-        saveHiddenItems();
-        applyItemVisibility();
-    }
-
-    function startPendingHide(key) {
-        pendingDeadlines.set(key, Date.now() + 7000);
-        pendingTimers.set(key, window.setTimeout(() => finishPendingHide(key), 7000));
-        applyItemVisibility();
+        // Oculta el producto justo cuando se cumplen los 7 s, sin esperar a la siguiente actualización.
+        if (nextChangeIn !== null) visibilityTimer = window.setTimeout(applyItemVisibility, Math.max(nextChangeIn, 0) + 50);
     }
 
     function csrfToken() {
         return document.cookie.split(";").map((item) => item.trim()).find((item) => item.startsWith("csrftoken="))?.split("=").slice(1).join("=") || "";
     }
 
+    async function setItemChecked(key, checked) {
+        const row = rowForKey(key);
+        if (!row?.dataset.checkUrl) return;
+        const write = {checkedAt: checked ? serverNow() : null};
+        pendingWrites.set(key, write);
+        writeVersion += 1;
+        applyItemVisibility();
+        try {
+            const response = await fetch(row.dataset.checkUrl, {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": decodeURIComponent(csrfToken()), "X-Requested-With": "XMLHttpRequest"},
+                body: JSON.stringify({checked}),
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.success) throw new Error(payload.error || "No se pudo guardar.");
+            syncClock(payload.server_now);
+            const currentRow = rowForKey(key);
+            if (currentRow) currentRow.dataset.checkedAt = payload.checked_at || "";
+        } catch (_) {
+            rowForKey(key)?.classList.add("has-error");
+        } finally {
+            // Sólo se libera si no hubo otro toque más reciente sobre el mismo producto.
+            if (pendingWrites.get(key) === write) pendingWrites.delete(key);
+            writeVersion += 1;
+            applyItemVisibility();
+        }
+    }
+
     async function refreshBoard() {
         if (busy || document.hidden) return;
+        const versionAtStart = writeVersion;
         try {
             const filter = new URLSearchParams(window.location.search).get("filter") || "two_players";
             const response = await fetch(`${board.dataset.liveUrl}?filter=${encodeURIComponent(filter)}`, {headers: {"X-Requested-With": "XMLHttpRequest"}});
             if (!response.ok) return;
             const payload = await response.json();
-            if (payload.html !== board.innerHTML) {
-                board.innerHTML = payload.html;
-                applyItemVisibility();
-            }
+            // Si se palomeó algo mientras viajaba esta respuesta, viene con datos viejos: se descarta.
+            if (versionAtStart !== writeVersion) return;
+            syncClock(payload.server_now);
+            if (payload.html !== board.innerHTML) board.innerHTML = payload.html;
+            applyItemVisibility();
         } catch (_) { /* El siguiente ciclo vuelve a intentarlo. */ }
     }
 
     board.addEventListener("click", async (event) => {
         const checkButton = event.target.closest("[data-kitchen-item-check]");
         if (checkButton) {
-            const key = checkButton.closest("[data-kitchen-item-key]")?.dataset.kitchenItemKey;
-            if (!key) return;
-            if (pendingDeadlines.has(key)) cancelPendingHide(key);
-            else startPendingHide(key);
+            const row = checkButton.closest("[data-kitchen-item-key]");
+            if (!row) return;
+            setItemChecked(row.dataset.kitchenItemKey, !isCounting(row));
             return;
         }
 
@@ -186,11 +212,7 @@
         if (!button) return;
         button.classList.add("is-restoring");
         button.disabled = true;
-        window.setTimeout(() => {
-            hiddenItems.delete(button.dataset.restoreKitchenItem);
-            saveHiddenItems();
-            applyItemVisibility();
-        }, 160);
+        window.setTimeout(() => setItemChecked(button.dataset.restoreKitchenItem, false), 160);
     });
     hiddenDialog?.addEventListener("close", () => { activeHiddenTicketKey = null; });
 

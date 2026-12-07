@@ -77,6 +77,30 @@ class CategoryForm(forms.ModelForm):
 
 
 class ProductForm(forms.ModelForm):
+    STOCK_FIELDS = ("tracks_stock", "initial_stock", "low_stock_threshold")
+
+    initial_stock = forms.IntegerField(
+        label="¿Cuántas piezas hay?",
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "placeholder": "Ej. 10"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Se guarda antes de validar: al validar, el formulario ya copia los datos al producto.
+        self.was_tracking_stock = bool(self.instance.pk and self.instance.tracks_stock)
+
+    @property
+    def starts_tracking_stock(self):
+        return self.cleaned_data.get("tracks_stock") and not self.was_tracking_stock
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("tracks_stock") and not self.was_tracking_stock and cleaned_data.get("initial_stock") is None:
+            self.add_error("initial_stock", "Indica cuántas piezas hay para empezar el conteo.")
+        return cleaned_data
+
     class Meta:
         model = Product
         fields = [
@@ -93,6 +117,8 @@ class ProductForm(forms.ModelForm):
             "requires_customization",
             "preparation_station",
             "packaging_type",
+            "tracks_stock",
+            "low_stock_threshold",
         ]
         labels = {
             "category": "Categoría",
@@ -105,6 +131,11 @@ class ProductForm(forms.ModelForm):
             "requires_customization": "Requerir personalización antes de agregar",
             "preparation_station": "Barra de preparación (opcional)",
             "packaging_type": "Envase específico (opcional)",
+            "tracks_stock": "Controlar stock",
+            "low_stock_threshold": "Avisar \"quedan pocas\" con",
+        }
+        help_texts = {
+            "low_stock_threshold": "Piezas o menos. Ej. con 3, el producto se marca en amarillo al quedar 3.",
         }
         widgets = {
             "description": forms.Textarea(

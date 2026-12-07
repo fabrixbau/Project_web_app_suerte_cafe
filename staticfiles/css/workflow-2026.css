@@ -310,7 +310,8 @@
 .auth-page .login-heading h1 { font-size: 1.3rem; letter-spacing: -.02em; }
 .auth-page .login-heading p { color: #8a7160; }
 .login-native-select { display: none; }
-.login-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+/* Perfiles: 3 columnas en celular (y tableta vertical), 4 en tableta horizontal y ordenador. */
+.login-profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .login-profile-card {
     display: grid; justify-items: center; gap: 8px; min-height: 150px; padding: 20px 14px;
     color: #251b15; background: #f6eee4; border: 1px solid #e4d5c6; border-radius: 17px;
@@ -328,7 +329,7 @@
 .login-profile-card:nth-child(4n + 3) .login-profile-avatar { background: #55738f; }
 .login-profile-card:nth-child(4n + 4) .login-profile-avatar { background: #bd6d82; }
 .login-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.login-profile-card strong { font-size: .96rem; }
+.login-profile-card strong { max-width: 100%; font-size: .96rem; text-align: center; overflow-wrap: anywhere; }
 .login-profile-card small { padding: 3px 8px; color: #8c6d56; background: #fff; border-radius: 999px; font-size: .7rem; }
 .login-access-panel { display: grid; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #eadfd4; animation: login-panel-in .22s ease both; }
 .login-access-panel[hidden] { display: none; }
@@ -338,9 +339,17 @@
 .login-errors .errorlist, .login-form > .errorlist { margin: 0 0 14px; padding: 11px 14px; color: #9c2f3b; background: #fbeaec; border-radius: 11px; list-style: none; }
 @keyframes login-panel-in { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 520px) {
-    .auth-page .auth-card { padding: 24px 18px; }
-    .login-profile-grid { grid-template-columns: 1fr; }
-    .login-profile-card { min-height: 126px; }
+    .auth-page .auth-card { padding: 24px 16px; }
+    .login-profile-grid { gap: 8px; }
+    .login-profile-card { gap: 6px; min-width: 0; min-height: 0; padding: 12px 5px; border-radius: 14px; }
+    .login-profile-avatar { width: 46px; height: 46px; border-radius: 14px; font-size: 1rem; }
+    .login-profile-card strong { font-size: .8rem; line-height: 1.15; }
+    .login-profile-card small { padding: 2px 6px; font-size: .6rem; }
+}
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1024px) {
+    .auth-shell { width: min(100%, 780px); }
+    .auth-page .auth-card { width: min(100%, 740px); }
+    .login-profile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Alta de empleados */
@@ -439,9 +448,11 @@
 .cafe-table.is-selected { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent), 0 9px 20px var(--shadow); }
 .cafe-table-large { width: 82px; height: 64px; border-radius: 12px; }
 .cafe-table-round { width: 64px; height: 64px; border-radius: 50%; }
-.table-A1 { left: 25%; top: 20%; }
-.table-A2 { left: 50%; top: 20%; }
-.table-A3 { left: 75%; top: 20%; }
+/* Primera fila en 4 columnas, alineada con las de abajo (A4 agregada 2026-10-28). */
+.table-A1 { left: 15%; top: 20%; }
+.table-A2 { left: 38.333%; top: 20%; }
+.table-A3 { left: 61.666%; top: 20%; }
+.table-A4 { left: 85%; top: 20%; }
 .table-21 { left: 15%; top: 50%; }
 .table-22 { left: 38.333%; top: 50%; }
 .table-23 { left: 61.666%; top: 50%; }
@@ -946,6 +957,16 @@ img, video, canvas, svg, input, select, textarea {
 .menu-product-table .availability-label { overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
 .menu-product-table .availability-toggle[aria-busy="true"] { opacity: .58; cursor: wait; }
 .menu-product-table .availability-toggle.has-update-error { color: #c0392b; outline: 2px solid currentColor; }
+.order-notification-badge { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; margin-left: 4px; padding: 0 4px; color: #fff; background: #d94b4b; border-radius: 999px; font-size: .7rem; font-weight: 900; line-height: 1; }
+.order-notification-badge.is-hidden { display: none; }
+.orders-attention-summary { display: inline-flex; align-items: center; gap: 8px; margin: 7px 0 0; padding: 7px 10px; color: #8c2525; background: #ffe4e1; border: 1px solid #eeaaa2; border-radius: 10px; font-size: .82rem; }
+.orders-attention-summary.is-hidden { display: none; }
+.orders-attention-summary .order-notification-badge { margin: 0; font-size: .78rem; }
+:root[data-theme="dark"] .orders-attention-summary { color: #ffd1cc; background: #4c2826; border-color: #8b4a45; }
+.order-row-alert { display: table; width: max-content; margin: -4px 0 5px; padding: 3px 7px; color: #fff; background: #d94b4b; border-radius: 999px; box-shadow: 0 2px 6px rgb(126 31 31 / 30%); font-size: .62rem; font-weight: 900; letter-spacing: .04em; line-height: 1; text-transform: uppercase; }
+.table-scroll .order-row.is-needs-attention > td { background: color-mix(in srgb, #e94f4f 10%, var(--surface)); }
+.table-scroll .order-row.is-needs-attention { box-shadow: inset 5px 0 #d94b4b, 0 6px 16px var(--shadow); }
+.order-attention-form { display: inline-flex; margin-left: auto; }
 .menu-product-table .product-edit-action { flex: 0 0 35px; width: 35px; min-width: 35px; padding: 7px; }
 .menu-product-table .product-edit-action img { margin: 0; }
 
@@ -973,11 +994,10 @@ img, video, canvas, svg, input, select, textarea {
     .menu-filter-fields .search-control > .search-control-icon { display: none; }
     .menu-search-toggle { display: grid; width: 40px; min-width: 40px; height: 40px; min-height: 40px; place-items: center; padding: 0; color: var(--text); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; }
     .menu-search-toggle img { position: static; width: 18px; height: 18px; opacity: .75; transform: none; }
-    .menu-filter-fields .search-control > input { position: absolute; z-index: 1501; top: calc(100% + 7px); left: 0; display: none !important; width: min(290px, calc(100vw - 32px)) !important; min-height: 44px; padding: 9px 12px 9px 38px !important; background: var(--surface); box-shadow: 0 12px 30px var(--shadow); }
+    .menu-filter-fields .search-control > input { position: fixed; z-index: 1501; display: none !important; width: min(320px, calc(100vw - 24px)) !important; min-height: 44px; padding: 9px 12px 9px 38px !important; background: var(--surface); box-shadow: 0 12px 30px var(--shadow); }
     .menu-filter-fields .search-control.is-search-open > input { display: block !important; }
-    .menu-filter-fields .search-control.is-search-open > .search-control-icon { z-index: 1502; top: calc(100% + 29px); left: 11px; display: block; width: 16px; height: 16px; }
-    .menu-filter-fields .search-control .menu-product-suggestions { top: 98px; right: auto; left: 0; width: min(290px, calc(100vw - 32px)); }
-    .menu-filter-fields .search-control.opens-up .menu-product-suggestions { top: auto; bottom: 48px; }
+    .menu-filter-fields .search-control.is-search-open > .search-control-icon { display: none; }
+    .menu-filter-fields .search-control .menu-product-suggestions { z-index: 1503; right: auto; width: min(320px, calc(100vw - 24px)); }
 }
 @media (max-width: 800px) {
     .app-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
@@ -1172,7 +1192,400 @@ img, video, canvas, svg, input, select, textarea {
     .menu-heading .configuration-tabs { width: min(100%, 480px); margin-inline: auto; }
 }
 @media (max-width: 699px) {
-    .order-filter-form { grid-template-columns: 1fr; }
-    .order-filter-form .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .order-filter-form { grid-template-columns: minmax(0, 1fr); }
+    .order-filter-form .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 8px; }
+    .order-filter-form .filter-field,
+    .order-filter-form .filter-field input,
+    .order-filter-form .filter-field select { min-width: 0; }
+    /* Empleado es el séptimo campo: ocupa el último renglón completo, no deja
+       una celda vacía ni fuerza desbordamiento en 375 px. */
+    .order-filter-form .filter-field:nth-child(7) { grid-column: 1 / -1; }
     .order-filter-form .filter-actions { display: grid; grid-template-columns: 1fr 1fr; }
 }
+
+/* Pedidos en celular: cada pedido es una tarjeta (la tabla de 8 columnas no cabe). */
+@media (max-width: 600px) {
+    .table-scroll { overflow: visible; }
+    .table-scroll table, .table-scroll tbody { display: block; }
+    .table-scroll thead { display: none; }
+    .table-scroll tbody { display: grid; gap: 10px; }
+    .table-scroll tbody > tr:not(.order-row) > td { display: block; padding: 14px; border: 0; }
+    .table-scroll .order-row {
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px;
+        padding: 12px 12px 12px 16px; overflow: hidden; border: 1px solid var(--border); border-radius: 15px;
+        box-shadow: 0 6px 16px var(--shadow);
+    }
+    .table-scroll .order-row > td { display: block; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+    .table-scroll .order-row-eat_in { background: color-mix(in srgb, #a78b68 15%, var(--surface)); box-shadow: inset 5px 0 #9a7c58, 0 6px 16px var(--shadow); }
+    .table-scroll .order-row-delivery { background: color-mix(in srgb, #e98242 19%, var(--surface)); box-shadow: inset 5px 0 #e77934, 0 6px 16px var(--shadow); }
+    .table-scroll .order-row-pickup { background: color-mix(in srgb, #bd7b8b 16%, var(--surface)); box-shadow: inset 5px 0 #b86e80, 0 6px 16px var(--shadow); }
+    .table-scroll .order-row.is-needs-attention { background: color-mix(in srgb, #e94f4f 14%, var(--surface)); box-shadow: inset 5px 0 #d94b4b, 0 6px 16px var(--shadow); }
+    /* Fila 1: número, cliente, total. Fila 2: hora, mesa/entrega. Fila 3: empleado, estado. */
+    .table-scroll .order-row > td:nth-child(1) { grid-area: 1 / 1; }
+    .table-scroll .order-row { font-size: .84rem; }
+    .table-scroll .order-row > td:nth-child(3) { grid-area: 1 / 2; display: -webkit-box; overflow: hidden; font-weight: 800; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .table-scroll .order-row > td:nth-child(6) { grid-area: 1 / 3; font-weight: 900; text-align: right; white-space: nowrap; }
+    .table-scroll .order-row > td:nth-child(2) { grid-area: 2 / 1; }
+    .table-scroll .order-row > td:nth-child(5) { grid-area: 2 / 2 / auto / -1; }
+    .table-scroll .order-row > td:nth-child(4) { display: none; }
+    .table-scroll .order-row > td:nth-child(7) { grid-area: 3 / 1 / auto / 3; overflow: hidden; color: var(--muted); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+    .table-scroll .order-row > td:nth-child(8) { grid-area: 3 / 3; }
+    .table-scroll .order-detail-trigger { padding: 6px 9px; font-size: .78rem; white-space: nowrap; }
+    .table-scroll .order-row-alert { margin: 0 0 4px; font-size: .57rem; }
+    .table-scroll .order-datetime { font-size: .74rem; }
+    .table-scroll .order-reference { white-space: normal; font-size: .8rem; overflow-wrap: anywhere; }
+    .table-scroll .status-cycle-button { min-width: 0; min-height: 36px; padding: 6px 12px; font-size: .74rem; white-space: nowrap; }
+}
+
+/* Panel de Apariencia: en celular ocupa el ancho de la pantalla con margen (antes se salía por la izquierda). */
+.appearance-panel { max-height: calc(100vh - 90px); overflow-y: auto; }
+@media (max-width: 600px) {
+    .appearance-panel { left: 12px; right: 12px; width: auto; }
+}
+
+/* Lachi, la mascota (grano de café). Marcado en templates/includes/lachi.html, lógica en static/js/lachi.js. */
+.lachi {
+    position: fixed; z-index: 900; right: 18px; bottom: calc(14px + env(safe-area-inset-bottom));
+    display: grid; justify-items: end; gap: 6px; pointer-events: none;
+    transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.4, .5, 1);
+}
+.lachi.is-hidden-by-user { display: none; }
+.lachi-button {
+    width: 78px; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none;
+    cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+}
+.lachi-button:hover, .lachi-button:focus { background: none; box-shadow: none; transform: none; }
+.lachi-button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 4px; border-radius: 50%; }
+.lachi-figure { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 8px rgb(60 35 20 / 28%)); }
+.lachi-bubble {
+    position: relative; max-width: min(240px, calc(100vw - 40px)); margin: 0; padding: 9px 13px;
+    color: var(--text); background: var(--surface); border: 2px solid #8d5a39; border-radius: 16px 16px 4px 16px;
+    box-shadow: 0 10px 24px var(--shadow); font-size: .86rem; font-weight: 700; line-height: 1.25;
+    pointer-events: auto; animation: lachi-bubble-in .28s cubic-bezier(.3, 1.4, .5, 1) both;
+}
+.lachi-bubble::after {
+    content: ""; position: absolute; right: 22px; bottom: -9px; width: 14px; height: 14px;
+    background: var(--surface); border-right: 2px solid #8d5a39; border-bottom: 2px solid #8d5a39; transform: rotate(45deg);
+}
+
+/* Piezas que se animan: cada una gira sobre su propio punto (hombros, centro de ojos, pies). */
+.lachi-body, .lachi-arm, .lachi-eyes-open, .lachi-legs { transform-box: fill-box; }
+.lachi-body { transform-origin: 50% 100%; animation: lachi-breathe 3.2s ease-in-out infinite; }
+.lachi-eyes-open { transform-origin: center; animation: lachi-blink 5.5s infinite; }
+.lachi-arm-left { transform-origin: 100% 100%; animation: lachi-arm-idle 3.2s ease-in-out infinite; }
+.lachi-arm-right { transform-origin: 0% 100%; animation: lachi-arm-idle 3.2s ease-in-out infinite reverse; }
+.lachi-pupils { transition: transform .12s linear; }
+.lachi-steam { animation: lachi-steam 2.6s ease-in-out infinite; }
+.lachi.is-sleeping .lachi-steam { display: none; }
+.lachi-eyes-closed, .lachi-eyes-happy, .lachi-mouth-o, .lachi-zzz { display: none; }
+.lachi-brows path { transform-box: fill-box; transform-origin: center; transition: transform .25s ease; }
+
+/* Estados de ánimo */
+.lachi.is-waving .lachi-arm-right { animation: lachi-wave .5s ease-in-out 4; }
+.lachi.is-celebrating .lachi-figure { animation: lachi-jump .55s ease-out 3; }
+.lachi.is-celebrating .lachi-arm-left { animation: lachi-cheer-left .55s ease-in-out 3; }
+.lachi.is-celebrating .lachi-arm-right { animation: lachi-cheer-right .55s ease-in-out 3; }
+.lachi.is-celebrating .lachi-eyes-open { display: none; }
+.lachi.is-celebrating .lachi-eyes-happy { display: inline; }
+.lachi.is-alert .lachi-figure { animation: lachi-hop .35s ease-out 4; }
+.lachi.is-alert .lachi-arm-right { animation: lachi-wave .35s ease-in-out 6; }
+.lachi.is-alert .lachi-brow-left { transform: translateY(-4px) rotate(-8deg); }
+.lachi.is-alert .lachi-brow-right { transform: translateY(-4px) rotate(8deg); }
+.lachi.is-alert .lachi-mouth-smile { display: none; }
+.lachi.is-alert .lachi-mouth-o { display: inline; }
+.lachi.is-worried .lachi-figure { animation: lachi-shake .4s ease-in-out 3; }
+.lachi.is-worried .lachi-brow-left { transform: rotate(14deg); }
+.lachi.is-worried .lachi-brow-right { transform: rotate(-14deg); }
+.lachi.is-worried .lachi-mouth-smile { display: none; }
+.lachi.is-worried .lachi-mouth-o { display: inline; }
+.lachi.is-sleeping .lachi-figure { transform: rotate(-8deg); transition: transform .6s ease; }
+.lachi.is-sleeping .lachi-body { animation-duration: 5s; }
+.lachi.is-sleeping .lachi-arm { animation: none; }
+.lachi.is-sleeping .lachi-eyes-open { display: none; }
+.lachi.is-sleeping .lachi-eyes-closed { display: inline; }
+.lachi.is-sleeping .lachi-mouth-smile { display: none; }
+.lachi.is-sleeping .lachi-mouth-o { display: inline; transform: scale(.6); transform-box: fill-box; transform-origin: center; }
+.lachi.is-sleeping .lachi-zzz { display: inline; animation: lachi-zzz 2.4s ease-in-out infinite; }
+
+@keyframes lachi-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .975); } }
+@keyframes lachi-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes lachi-arm-idle { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+@keyframes lachi-cheer-left { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(22deg); } }
+@keyframes lachi-cheer-right { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
+@keyframes lachi-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-38deg); } }
+@keyframes lachi-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-4deg); } 70% { transform: translateY(0) scale(1.04, .95); } }
+@keyframes lachi-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes lachi-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+@keyframes lachi-steam { 0%, 100% { opacity: .35; transform: translateY(2px); } 50% { opacity: .95; transform: translateY(-3px); } }
+@keyframes lachi-zzz { 0%, 100% { opacity: .3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-4px); } }
+@keyframes lachi-bubble-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+
+/* No estorbar: se esconde con diálogos abiertos, calculadora, o teclado en pantalla táctil. */
+body:has(dialog[open]) .lachi,
+body:has(#calculator:not([hidden]):not(.is-hidden)) .lachi { opacity: 0; pointer-events: none; }
+body:has(dialog[open]) .lachi *, body:has(#calculator:not([hidden]):not(.is-hidden)) .lachi * { pointer-events: none; }
+@media (pointer: coarse) {
+    body:has(:is(input, textarea, select):focus) .lachi { opacity: 0; }
+    body:has(:is(input, textarea, select):focus) .lachi * { pointer-events: none; }
+}
+/* Celular y tableta táctil: asomándose por la orilla para no tapar botones; sale completo cuando habla. */
+@media (max-width: 600px), (pointer: coarse) {
+    .lachi { right: 6px; }
+    .lachi-button { width: 66px; }
+    .lachi:not(.is-talking):not(.is-sleeping) { transform: translateX(52%) rotate(-14deg); }
+    .lachi:not(.is-talking).is-sleeping { transform: translateX(40%); }
+}
+@media (max-width: 600px) {
+    .lachi-button { width: 58px; }
+    .lachi-bubble { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lachi, .lachi *, .lachi-figure { animation: none !important; transition: none !important; }
+}
+
+/* Interruptor "Mostrar a Lachi" en el panel Apariencia. */
+.lachi-option { cursor: pointer; }
+.lachi-option-switch {
+    position: relative; flex: 0 0 38px; width: 38px; height: 22px;
+    background: var(--input-border); border-radius: 999px; transition: background .2s ease;
+}
+.lachi-option-switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgb(0 0 0 / 25%); transition: transform .2s ease;
+}
+.lachi-option:has(input:checked) .lachi-option-switch { background: var(--accent); }
+.lachi-option:has(input:checked) .lachi-option-switch::after { transform: translateX(16px); }
+
+/* Looks de Lachi (cada usuario elige uno en Apariencia). */
+.lachi-look-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lachi-look-options .appearance-choice-content { justify-content: center; min-height: 42px; padding: 6px 4px; font-size: .8rem; font-weight: 700; }
+.lachi-phrases-link { justify-self: start; color: var(--accent); font-size: .82rem; font-weight: 800; text-decoration: none; }
+.lachi-phrases-link:hover { text-decoration: underline; }
+/* Peluche: no tiene brazos y está sentado en un platito; se mueve el peluche, no el plato. */
+.lachi-plush { transform-box: fill-box; transform-origin: 50% 100%; }
+.lachi[data-lachi-look^="peluche"] .lachi-brows { opacity: 0; transition: opacity .2s ease; }
+.lachi[data-lachi-look^="peluche"].is-alert .lachi-brows, .lachi[data-lachi-look^="peluche"].is-worried .lachi-brows { opacity: 1; }
+.lachi[data-lachi-look^="peluche"].is-celebrating .lachi-figure, .lachi[data-lachi-look^="peluche"].is-alert .lachi-figure, .lachi[data-lachi-look^="peluche"].is-worried .lachi-figure { animation: none; }
+.lachi[data-lachi-look^="peluche"].is-celebrating .lachi-plush { animation: lachi-jump .55s ease-out 3; }
+.lachi[data-lachi-look^="peluche"].is-alert .lachi-plush { animation: lachi-hop .35s ease-out 4; }
+.lachi[data-lachi-look^="peluche"].is-worried .lachi-plush { animation: lachi-shake .4s ease-in-out 3; }
+.lachi[data-lachi-look^="peluche"].is-waving .lachi-plush { animation: lachi-sway .6s ease-in-out 4; }
+.lachi[data-lachi-look^="peluche"].is-sleeping .lachi-figure { transform: none; }
+.lachi[data-lachi-look^="peluche"].is-sleeping .lachi-plush { transform: rotate(-7deg); }
+@keyframes lachi-sway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+
+/* Pedido público por QR y señales de caja dentro de cocina. */
+.public-order-page { min-height: 100vh; background: var(--background); }
+.public-order-shell { width: min(100%, 1360px); margin: 0 auto; padding: clamp(12px, 3vw, 32px); }
+.public-order-workspace { min-height: calc(100vh - 24px); }
+.public-order-workspace .order-heading { padding-top: 4px; }
+.public-delivery-note, .public-transfer-note { margin: 8px 0 0; padding: 10px 12px; color: var(--text); background: color-mix(in srgb, #568eb7 14%, var(--surface)); border: 1px solid color-mix(in srgb, #568eb7 35%, var(--border)); border-radius: 11px; font-size: .84rem; }
+.public-transfer-note { margin: 10px 0; background: color-mix(in srgb, #b67a39 14%, var(--surface)); border-color: color-mix(in srgb, #b67a39 35%, var(--border)); }
+.public-order-success { display: grid; gap: 16px; width: min(100%, 520px); margin: min(15vh, 110px) auto; padding: clamp(24px, 6vw, 48px); background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 18px 42px var(--shadow); text-align: center; }
+.public-order-success h1 { margin: 0; font-size: clamp(2rem, 8vw, 3.3rem); }
+.public-order-success p { margin: 0; line-height: 1.55; }
+.public-order-success-total { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: var(--surface-soft); border-radius: 14px; font-weight: 800; }
+.public-order-success-total strong { color: var(--accent); font-size: 1.45rem; }
+
+.kitchen-order-flags { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 16px 7px; }
+.kitchen-payment-pending, .kitchen-delivery-badge, .payment-state { display: inline-flex; align-items: center; width: fit-content; min-height: 23px; padding: 3px 8px; border-radius: 999px; font-size: .68rem; font-weight: 850; letter-spacing: .03em; text-transform: uppercase; }
+.kitchen-payment-pending, .payment-state-pending { color: #75420b; background: #f9d88b; }
+.kitchen-delivery-badge { color: #174d70; background: #a9d7ef; }
+.kitchen-ticket.is-payment-pending { border-color: #d99a31; box-shadow: inset 5px 0 #d99a31, 0 10px 28px var(--shadow); }
+.kitchen-ticket.is-delivery-order { border-right: 4px solid #568eb7; }
+:root[data-theme="dark"] .kitchen-payment-pending, :root[data-theme="dark"] .payment-state-pending { color: #ffe3a0; background: #5d4214; }
+:root[data-theme="dark"] .kitchen-delivery-badge { color: #bee8ff; background: #174b68; }
+.payment-state-paid { color: #1e724e; background: #d4efe1; }
+.cashier-checkout-card { display: grid; gap: 12px; }
+.cashier-checkout-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.cashier-checkout-form label { display: grid; gap: 5px; min-width: 0; font-size: .8rem; font-weight: 800; }
+.cashier-payment-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 1 / -1; gap: 7px; }
+.cashier-payment-methods > button { min-width: 0; min-height: 42px; padding: 7px 5px; color: var(--text); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.cashier-payment-methods > button.is-selected { color: #fff; background: var(--accent); border-color: var(--accent); }
+.cashier-table-map { grid-column: 1 / -1; }
+.cashier-table-map .table-map-control { margin: 0; }
+.cashier-checkout-form button { min-height: 42px; }
+.cashier-requested-payment, .cashier-customer-match, .cashier-warning { grid-column: 1 / -1; margin: 0; padding: 9px 11px; border-radius: 10px; font-size: .82rem; }
+.cashier-requested-payment { background: var(--surface-soft); }.cashier-customer-match { color: #185e45; background: color-mix(in srgb, #3f9a70 15%, var(--surface)); }.cashier-warning { color: #824b12; background: color-mix(in srgb, #dfa63e 17%, var(--surface)); }
+@media (max-width: 700px) { .public-order-shell { padding: 10px; }.public-order-workspace .order-builder { min-width: 0; }.cashier-checkout-form { grid-template-columns: 1fr; }.cashier-payment-methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }.cashier-payment-methods > button { font-size: .7rem; }.kitchen-order-flags { padding-inline: 11px; } }
+
+/* Pantalla "Frases de Lachi". */
+.lachi-phrases-page { width: min(100%, 900px); margin-inline: auto; }
+.lachi-phrase-new { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) auto; align-items: end; gap: 10px; }
+.lachi-phrase-field { display: grid; gap: 5px; min-width: 0; }
+.lachi-phrase-field > label { font-size: .78rem; font-weight: 800; }
+.lachi-phrase-row .danger { color: #fff; }
+.lachi-phrase-group { margin-top: 18px; }
+.lachi-phrase-group h2 { margin: 0 0 8px; font-size: 1rem; }
+.lachi-phrase-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lachi-phrase-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 200px) auto auto auto; align-items: center; gap: 8px; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.lachi-phrase-row.is-inactive { opacity: .6; }
+.lachi-phrase-row input[type="text"], .lachi-phrase-row select { width: 100%; min-width: 0; }
+.lachi-phrase-active { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.lachi-phrase-empty { margin: 0; color: var(--muted); font-size: .85rem; }
+.lachi-phrase-row form { display: contents; }
+@media (max-width: 700px) {
+    .lachi-phrase-new { grid-template-columns: 1fr; }
+    .lachi-phrase-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .lachi-phrase-row > :first-child, .lachi-phrase-row select { grid-column: 1 / -1; }
+}
+
+/* Nuevo pedido: cada sugerencia de la lupa trae − # + y Personalizar (presionan los botones
+   reales de la tarjeta). Si no caben junto al nombre, bajan a una segunda línea. */
+.product-search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-right: 6px; border-radius: 8px; }
+.product-search-row > .product-search-suggestion { flex: 1 1 150px; width: auto; min-width: 0; background: transparent; }
+.product-search-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; margin-left: auto; }
+.product-search-control {
+    display: inline-grid; place-items: center; min-width: 34px; height: 34px; min-height: 0; padding: 0 8px;
+    color: #fff; background: var(--accent); border: 0; border-radius: 9px; box-shadow: none;
+    font-size: 1.05rem; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.product-search-control.is-customize { padding-inline: 10px; color: var(--accent); background: var(--accent-soft); font-size: .76rem; font-weight: 800; }
+.product-search-count { min-width: 22px; color: var(--text); font-size: .95rem; font-weight: 900; text-align: center; }
+.product-search-row .product-search-suggestion strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+
+/* Lupa de Nuevo pedido: letra legible (fuente del sistema, sin negritas extremas) y resaltado
+   que respeta el tema; antes el fondo claro --accent-soft dejaba el texto claro del tema
+   oscuro casi invisible al pasar el mouse. */
+.product-search-panel input[data-product-search-input],
+.product-search-suggestions { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.product-search-panel .product-search-control { font-weight: 500; } /* el input hereda este peso */
+.product-search-suggestion strong { font-weight: 600; letter-spacing: 0; }
+.product-search-suggestion small { font-weight: 400; }
+.product-search-suggestion span { font-weight: 600; }
+.product-search-count { font-weight: 700; }
+.product-search-control.is-customize { font-weight: 600; }
+.product-search-suggestions .product-search-suggestion:hover,
+.product-search-suggestions .product-search-suggestion.is-active,
+.product-search-row:hover,
+.product-search-row:has(.product-search-suggestion.is-active) {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.product-search-row > .product-search-suggestion:hover,
+.product-search-row > .product-search-suggestion.is-active { background: transparent; }
+:root[data-theme="dark"] .product-search-suggestion span { color: color-mix(in srgb, var(--accent) 45%, var(--text)); }
+
+/* Detalle QR en celular: primero los datos operativos; los datos del cliente
+   quedan para caja y no consumen la pantalla compacta. */
+@media (max-width: 600px) {
+    .order-detail-layout.is-public-qr-order > .kitchen-destination,
+    .order-detail-layout.is-public-qr-order .customer-information-card { display: none; }
+    .order-detail-layout.is-public-qr-order .detail-data-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 9px 5px;
+    }
+    .order-detail-layout.is-public-qr-order .detail-data-grid > div { min-width: 0; }
+    .order-detail-layout.is-public-qr-order .detail-data-grid > div:nth-child(-n + 3) { grid-column: span 4; }
+    .order-detail-layout.is-public-qr-order .detail-data-grid > div:nth-child(n + 4) { grid-column: span 3; }
+    .order-detail-layout.is-public-qr-order .detail-data-grid dt { font-size: .62rem; }
+    .order-detail-layout.is-public-qr-order .detail-data-grid dd { overflow: hidden; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Cuatro mesas por renglón caben sin tocarse dentro del modal de 375 px. */
+    .cashier-table-map .table-map-control { padding: 11px; gap: 10px; }
+    .cashier-table-map .cafe-table-map { height: 250px; min-height: 250px; }
+    .cashier-table-map .cafe-table,
+    .cashier-table-map .cafe-table-large { width: 54px; height: 44px; border-radius: 10px; font-size: .78rem; }
+    .cashier-table-map .cafe-table-round { width: 46px; height: 46px; }
+}
+
+/* Rentas de juegos de mesa (Nuevo pedido y Menú › Rentas de juegos). Sin `gap` en flex
+   (iOS 9): la separación va con márgenes. */
+.game-rental-counter { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .4rem .55rem; color: #2b2117; background: #fff7e8; border: 1px solid #e3c79a; border-radius: 14px; }
+.game-rental-text { display: block; margin-right: .6rem; }
+.game-rental-label { display: block; font-weight: 800; white-space: nowrap; }
+.game-rental-controls { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.game-rental-controls > * { margin: 0 .2rem; }
+.game-rental-button { width: 2.6rem; min-width: 2.6rem; height: 2.6rem; padding: 0; color: #fff; background: #7a4b24; border: 0; border-radius: 10px; font-size: 1.35rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.game-rental-button.is-add { background: #2f6b47; }
+.game-rental-button[disabled] { opacity: .4; cursor: default; }
+.game-rental-count { min-width: 2rem; font-size: 1.45rem; text-align: center; }
+.game-rental-total { display: block; color: #6b5640; font-weight: 700; white-space: nowrap; }
+.game-rental-counter.is-bumped .game-rental-count { -webkit-animation: game-rental-bump .3s ease; animation: game-rental-bump .3s ease; }
+@-webkit-keyframes game-rental-bump { 50% { -webkit-transform: scale(1.3); } }
+@keyframes game-rental-bump { 50% { transform: scale(1.3); } }
+/* Con el contador el encabezado de Nuevo pedido puede no caber en una línea: se acomoda en
+   dos y el título nunca se parte letra por letra. */
+.order-heading { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.order-heading h1 { white-space: nowrap; }
+.order-heading > .game-rental-counter { margin-left: auto; }
+.game-rental-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); grid-gap: 1rem; gap: 1rem; margin-top: 1rem; }
+.game-rental-panel { padding: 1rem; background: #fff; border: 1px solid #eadfcd; border-radius: 16px; }
+.game-rental-panel h2 { margin: 0 0 .35rem; }
+.game-rental-panel p { margin: 0 0 .75rem; color: #6b5640; }
+.game-rental-price-field { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; }
+.game-rental-price-field > * { margin: .2rem .35rem .2rem 0; }
+.game-rental-price-field label { width: 100%; font-weight: 700; }
+.game-rental-price-field input { max-width: 9rem; }
+.game-rental-history { width: 100%; border-collapse: collapse; }
+.game-rental-history th, .game-rental-history td { padding: .45rem .3rem; text-align: left; border-bottom: 1px solid #eee3d2; }
+.game-rental-history td + td, .game-rental-history th + th { text-align: right; }
+
+
+/* ---------------------------------------------------------------- Stock por piezas */
+.stock-badge { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 9px; color: #24412f; background: #e3f1e7; border: 1px solid #a9cdb4; border-radius: 999px; font-size: .74rem; font-weight: 800; line-height: 1.2; box-shadow: 0 2px 8px rgba(0, 0, 0, .14); }
+.stock-badge.is-low { color: #5c3d00; background: #ffe7a8; border-color: #e2b23d; }
+.stock-badge.is-out { color: #fff; background: #c62f2f; border-color: #9f1f1f; }
+.product-card.is-sold-out { opacity: .62; cursor: not-allowed; filter: grayscale(.55); }
+.stock-alert-dialog { width: min(92vw, 520px); padding: 32px 28px 26px; text-align: center; color: #3b0d0d; background: #fff4f3; border: 4px solid #c62f2f; border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+.stock-alert-dialog::backdrop { background: rgba(70, 8, 8, .55); backdrop-filter: blur(3px); }
+.stock-alert-icon { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px; color: #fff; background: #c62f2f; border-radius: 50%; font-size: 2.8rem; animation: stock-alert-pulse 1s ease-in-out 2; }
+.stock-alert-dialog h2 { margin: 0 0 10px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; }
+.stock-alert-dialog p { margin: 0 0 22px; font-size: 1.12rem; line-height: 1.45; }
+.stock-alert-dialog button { width: 100%; min-height: 58px; color: #fff; background: #c62f2f; border: 0; border-radius: 14px; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+@keyframes stock-alert-pulse { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .stock-alert-icon { animation: none; } }
+.app-notification.notification-stock { border-left-width: 8px; }
+.stock-feedback { margin: 0 0 16px; padding: 12px 16px; color: #1f4a32; background: #e3f1e7; border: 1px solid #a9cdb4; border-radius: 12px; font-weight: 700; }
+.stock-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.stock-chip { padding: 5px 12px; border-radius: 999px; font-size: .85rem; }
+.stock-chip.is-low { color: #5c3d00; background: #ffe7a8; }
+.stock-chip.is-out { color: #fff; background: #c62f2f; }
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.stock-card { display: grid; gap: 12px; padding: 18px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-top: 6px solid #5c9a73; border-radius: 16px; box-shadow: 0 6px 18px var(--shadow); }
+.stock-card.is-low { border-top-color: #e2b23d; }
+.stock-card.is-out { border-top-color: #c62f2f; }
+.stock-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.stock-card h2 { margin: 2px 0 0; font-size: 1.15rem; }
+.stock-card header small, .stock-threshold { color: var(--muted, #7b6d64); font-size: .8rem; }
+.stock-threshold { margin: 0; }
+.stock-count { display: grid; justify-items: end; line-height: 1; }
+.stock-count strong { font-size: 2.2rem; }
+.stock-count span { margin-top: 4px; font-size: .76rem; font-weight: 700; }
+.stock-card.is-low .stock-count strong, .stock-count-large.is-low strong { color: #b07a00; }
+.stock-card.is-out .stock-count strong, .stock-count-large.is-out strong { color: #c62f2f; }
+.stock-count-large strong { font-size: 3.2rem; }
+.stock-adjust-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.stock-adjust-form label { display: grid; gap: 4px; font-size: .8rem; font-weight: 700; }
+.stock-adjust-form input, .stock-adjust-form select { width: 100%; min-height: 44px; }
+.stock-adjust-form .stock-adjust-note, .stock-adjust-form button { grid-column: 1 / -1; }
+.stock-adjust-form button { min-height: 46px; }
+.stock-card footer { display: flex; justify-content: flex-end; }
+.stock-adjust-panel { max-width: 640px; margin-bottom: 22px; }
+.stock-adjust-panel h2, .stock-history h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.stock-back { display: inline-block; margin-bottom: 6px; }
+.stock-history-list { display: grid; gap: 8px; }
+.stock-movement { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.stock-movement-change { font-size: 1.35rem; font-weight: 800; text-align: center; }
+.stock-movement-change.is-positive { color: #2f7a4b; }
+.stock-movement-change.is-negative { color: #c62f2f; }
+.stock-movement-info { display: grid; gap: 3px; min-width: 0; }
+.stock-movement-info small { color: var(--muted, #7b6d64); }
+.stock-movement-note { font-style: italic; }
+.stock-movement-balance { display: grid; justify-items: end; font-size: .74rem; }
+.stock-movement-balance strong { font-size: 1.15rem; }
+.stock-empty { display: grid; justify-items: start; gap: 8px; padding: 22px; background: var(--surface); border: 1px dashed var(--border); border-radius: 16px; }
+.product-stock-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; }
+.product-stock-panel legend { padding: 0 6px; font-weight: 800; }
+.product-stock-details { display: grid; gap: 12px; padding: 14px; background: var(--surface-soft); border-radius: 12px; }
+.product-stock-current { margin: 0; }
+@media (max-width: 520px) {
+    .stock-adjust-form { grid-template-columns: 1fr; }
+    .stock-movement { grid-template-columns: 48px 1fr; }
+    .stock-movement-balance { grid-column: 2; justify-items: start; }
+}
+:root[data-theme="dark"] .stock-alert-dialog { color: #ffe1de; background: #3a1616; }
+:root[data-theme="dark"] .stock-feedback { color: #c7f1df; background: #19392f; border-color: #477963; }
+:root[data-theme="dark"] .stock-movement-change.is-positive { color: #8fd3a8; }
+:root[data-theme="dark"] .stock-movement-change.is-negative, :root[data-theme="dark"] .stock-card.is-out .stock-count strong, :root[data-theme="dark"] .stock-count-large.is-out strong { color: #ff8f86; }
+:root[data-theme="dark"] .stock-card.is-low .stock-count strong, :root[data-theme="dark"] .stock-count-large.is-low strong { color: #f2c75c; }

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Stock | Suerte Café{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">Inventario</p><h1>Stock</h1><p>Piezas disponibles de los productos que llevan conteo. Se descuentan solas con cada comanda.</p></div>
+</div>
+{% include "orders/_stock_feedback.html" %}
+{% if products %}
+<div class="stock-summary">
+    <span><strong>{{ products|length }}</strong> producto{{ products|length|pluralize }} con stock</span>
+    {% if low_count %}<span class="stock-chip is-low"><strong>{{ low_count }}</strong> con pocas piezas</span>{% endif %}
+    {% if out_count %}<span class="stock-chip is-out"><strong>{{ out_count }}</strong> sin stock</span>{% endif %}
+</div>
+<section class="stock-grid">
+    {% for product in products %}
+    <article class="stock-card is-{{ product.stock_state }}">
+        <header>
+            <div><small>{{ product.category.name }}</small><h2>{{ product.name }}</h2></div>
+            <div class="stock-count"><strong>{{ product.stock_quantity }}</strong><span>{% if product.stock_state == "out" %}Sin stock{% elif product.stock_state == "low" %}Quedan pocas{% else %}piezas{% endif %}</span></div>
+        </header>
+        <p class="stock-threshold">Aviso de "pocas" en {{ product.low_stock_threshold }} pieza{{ product.low_stock_threshold|pluralize }} o menos</p>
+        {% if is_administrator %}{% url 'orders:stock_list' as next_url %}{% include "orders/_stock_adjust_form.html" with next_url=next_url %}{% endif %}
+        <footer><a class="small-action" href="{% url 'orders:stock_product' product.id %}">Ver historial →</a></footer>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<div class="stock-empty">
+    <strong>Todavía no hay productos con stock</strong>
+    <span>{% if is_administrator %}En Menú, edita o crea un producto y activa "Controlar stock".{% else %}Un administrador puede activarlo desde el Menú.{% endif %}</span>
+    {% if is_administrator %}<a class="action-link action-link-primary" href="{% url 'menu:configuration' %}">Ir al Menú</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
